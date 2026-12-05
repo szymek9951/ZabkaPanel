@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#087F4F">
+<title>ŻabkaPanel – zarządzanie sklepem</title>
+<meta name="description" content="ŻabkaPanel – grafik, zespół, prośby pracowników i rozliczenia sklepu.">
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033;background:#f0f7f2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.app-shell{width:100%;max-width:900px;min-height:100vh;margin:auto;background:#f6fbf8;display:flex;flex-direction:column}
+.topbar{background:#00843D;color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:43px;height:43px;border-radius:13px;background:#B4D334;color:#00552A;display:grid;place-items:center;font-size:23px;font-weight:800}
+.brand h1{margin:0;font-size:19px}
+.brand span{display:block;margin-top:3px;font-size:12px;color:#c9e9d5}
+.logout-btn{background:#006B31;border:1px solid #4CAF7A;color:white;padding:9px 13px;border-radius:9px}
+.fullscreen-btn{background:#e8f3d2;border:1px solid #b4d334;color:#14532d;padding:9px 13px;border-radius:9px;font-weight:700;margin-left:auto;margin-right:8px}
+.fullscreen-btn:hover{background:#d9eb9a}
+html.app-fullscreen,html.app-fullscreen body{scrollbar-width:none!important; -ms-overflow-style:none!important}
+html.app-fullscreen::-webkit-scrollbar,html.app-fullscreen body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+main{flex:1;padding:28px 20px}
+.login-section{max-width:430px;margin:35px auto}
+.login-card,.info-card{background:white;border:1px solid #d7e9de;border-radius:17px;padding:24px;box-shadow:0 5px 20px #0f172a0a}
+.login-heading{text-align:center;margin-bottom:25px}
+.login-heading h2{font-size:27px;margin:0 0 7px}
+.login-heading p,.section-heading p{color:#5a7a66;margin:0}
+.login-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;background:#e8f3ec;border-radius:11px;margin-bottom:24px}
+.tab{border:0;padding:11px;border-radius:8px;background:transparent;color:#5a7a66;font-weight:600}
+.tab.active{color:#00843D;background:white;box-shadow:0 1px 5px #00000012}
+label{display:block;font-size:13px;font-weight:650;margin:16px 0 7px}
+input{width:100%;border:1px solid #b8d4c3;background:white;padding:13px 14px;border-radius:9px;outline:none;color:#172033}
+input:focus{border-color:#00843D;box-shadow:0 0 0 3px rgba(0,132,61,.18)}
+.primary-btn{width:100%;margin-top:22px;padding:13px;border:0;border-radius:9px;color:white;background:#00843D;font-weight:700}
+.primary-btn:hover{background:#006B31}
+.primary-btn:disabled{opacity:.6;cursor:wait}
+.message{min-height:18px;margin:14px 0 0;font-size:13px;color:#dc2626;overflow-wrap:anywhere}
+.message.success{color:#15803d}
+.welcome-card{background:linear-gradient(120deg,#00843D,#00A84F);color:white;padding:23px;border-radius:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.eyebrow{font-size:10px;letter-spacing:1.5px;color:#D4E89C;font-weight:700}
+.welcome-card h2{margin:7px 0 4px;font-size:23px}
+.welcome-card p{margin:0;color:#D4F0A8;font-size:13px}
+.avatar{width:52px;height:52px;display:grid;place-items:center;background:#ffffff25;border-radius:50%;font-size:22px;font-weight:700}
+.dashboard-content h2{font-size:21px;margin:0 0 17px}
+.info-card{margin-bottom:16px}
+.info-card h3{margin:0 0 8px}
+.info-card p{color:#5a7a66;font-size:14px;margin-bottom:0}
+.manager-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:30px}
+.manager-card{display:flex;align-items:center;gap:13px;padding:17px;background:white;border:1px solid #d7e9de;border-radius:13px}
+.manager-card-icon{font-size:25px}
+.manager-card strong,.manager-card div span{display:block}
+.manager-card strong{font-size:17px}
+.manager-card div span{color:#5a7a66;font-size:11px;margin-top:4px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.section-heading h3{margin:0 0 5px}
+.section-heading p{font-size:13px}
+.secondary-btn{border:0;color:white;background:#00843D;padding:11px 15px;border-radius:9px;font-weight:650}
+.secondary-btn:hover{background:#006B31}
+.text-btn{display:block;margin:12px auto 0;border:0;background:transparent;color:#5a7a66;padding:8px}
+.employee-list{display:grid;gap:10px}
+.employee-item{display:flex;align-items:center;gap:12px;padding:14px;background:white;border:1px solid #d7e9de;border-radius:12px}
+.employee-color{width:12px;min-width:12px;height:38px;border-radius:8px}
+.employee-details{flex:1;min-width:0}
+.employee-item strong{display:block;font-size:14px}
+.employee-item small{display:block;color:#5a7a66;margin-top:4px;overflow-wrap:anywhere}
+.employee-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.employee-action-btn{border:1px solid #b8d4c3;background:#f3faf6;color:#2c4d3a;padding:7px 9px;border-radius:7px;font-size:12px;font-weight:650}
+.employee-action-btn:hover{background:#e0efe5}
+.employee-action-btn.danger{color:#b91c1c;border-color:#fecaca;background:#fff7f7}
+.employee-action-btn:disabled{opacity:.5;cursor:wait}
+.employee-edit-panel{background:white;border:1px solid #A5D6B8;border-radius:13px;padding:18px;margin-bottom:14px}
+.employee-edit-panel h3{margin:0 0 8px}
+.employee-edit-panel .panel-description{color:#5a7a66;font-size:13px;margin:0 0 12px}
+.form-actions{display:flex;gap:9px;margin-top:16px}
+.form-actions button{flex:1;margin:0}
+.form-secondary-btn{border:1px solid #b8d4c3;color:#2c4d3a;background:white;padding:12px;border-radius:9px;font-weight:650}
+.muted{color:#5a7a66;font-size:14px}
+footer{text-align:center;padding:20px;font-size:11px;color:#8aab99}
+footer span{padding:0 5px}
+
+.manager-home-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px}.manager-home-card{background:#fff;border:1px solid #d7e9de;border-radius:16px;padding:17px;box-shadow:0 5px 18px rgba(19,54,32,.035);min-width:0}.manager-home-card h3{margin:0 0 12px;font-size:16px}.manager-home-metric{font-size:29px;font-weight:800;color:#006b31;line-height:1.1}.manager-home-caption{font-size:12px;color:#5a7a66;margin-top:5px}.manager-upcoming-list{display:grid;gap:9px}.manager-upcoming-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf3ee;font-size:13px}.manager-upcoming-item:last-child{border-bottom:0}.manager-upcoming-item strong{display:block;color:#1e3a2a}.manager-upcoming-item small{display:block;color:#668171;margin-top:3px}.manager-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.manager-quick-actions button{margin:0;min-height:44px}@media(max-width:600px){.manager-home-content{grid-template-columns:1fr}.manager-quick-actions{grid-template-columns:1fr 1fr}.manager-quick-actions button{padding:10px;font-size:12px}}
+/* GRAFIK */
+.schedule-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:15px}
+.schedule-toolbar button,.schedule-nav button{border:1px solid #b8d4c3;background:#fff;padding:9px 12px;border-radius:8px;color:#2c4d3a;font-weight:650}
+.schedule-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.schedule-week-label{font-weight:750;color:#1e3a2a;flex:1;min-width:180px}
+.schedule-status{font-size:12px;font-weight:700;padding:6px 9px;border-radius:20px;background:#fef3c7;color:#92400e}
+.schedule-status.published{background:#dcfce7;color:#166534}
+.schedule-form{background:#fff;border:1px solid #A5D6B8;border-radius:13px;padding:16px;margin:14px 0}
+.schedule-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.schedule-form select,.schedule-form input{width:100%;border:1px solid #b8d4c3;background:#fff;padding:11px;border-radius:8px;color:#172033}
+.schedule-checkbox{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:13px;font-weight:650}
+.schedule-checkbox input{width:auto}
+.schedule-day{background:#fff;border:1px solid #d7e9de;border-radius:12px;margin:12px 0;overflow:hidden}
+.schedule-day h4{margin:0;padding:12px 14px;background:#e8f3ec;font-size:14px}
+.schedule-shift{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid #e0efe5}
+.schedule-shift.my-shift{background:#e8f5ec;border-left:4px solid #00843D;padding-left:10px}
+.schedule-shift.my-shift .schedule-shift-main strong{color:#00843D}
+.my-shift-tag{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:20px;background:#d4f0a8;color:#00552A;font-size:10px;font-weight:800;vertical-align:middle}
+.shift-tbd-tag{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:20px;background:#fef3c7;color:#92400e;font-size:10px;font-weight:750;vertical-align:middle}
+.schedule-tbd-note{color:#92400e!important}
+.schedule-shift-color{width:8px;min-width:8px;height:38px;border-radius:8px}
+.schedule-shift-main{flex:1;min-width:0}
+.schedule-shift-main strong,.schedule-shift-main small{display:block}
+.schedule-shift-main small{color:#5a7a66;margin-top:4px}
+.schedule-shift-actions{display:flex;gap:5px}
+.schedule-summary{background:#e8f5ec;border:1px solid #A5D6B8;border-radius:12px;padding:14px;margin-top:16px}
+.schedule-summary h4{margin:0 0 9px}
+.schedule-total-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+.schedule-empty{padding:18px;color:#5a7a66;font-size:13px;text-align:center}
+.schedule-message{font-size:13px;margin-top:10px;color:#b91c1c}
+.schedule-message.success{color:#15803d}
+.schedule-task-name{font-weight:750!important;color:#2c4d3a!important;font-size:14px!important;margin-top:5px!important}
+/* Tabelaryczny grafik tygodniowy */
+.schedule-table-wrap{width:100%;overflow-x:auto;border:1px solid #b8d4c3;border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch;margin:14px 0}
+.schedule-table{width:100%;min-width:790px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
+.schedule-table th,.schedule-table td{border-right:1px solid #b8d4c3;border-bottom:1px solid #b8d4c3;padding:8px 7px;vertical-align:middle;text-align:center}
+.schedule-table th{background:#e8f3ec;font-weight:800;color:#1e3a2a;height:48px}
+.schedule-table th:first-child,.schedule-table td:first-child{position:sticky;left:0;z-index:2;background:#f3faf6;text-align:left;width:145px;min-width:145px;font-weight:750;box-shadow:2px 0 4px rgba(15,23,42,.06)}
+.schedule-table th:first-child{z-index:3;background:#DCEFE3}
+.schedule-table tr:last-child td{border-bottom:0}
+.schedule-table th:last-child,.schedule-table td:last-child{border-right:0}
+.schedule-table td{height:68px}
+.schedule-table td.schedule-cell-addable{cursor:pointer;transition:background .15s}
+.schedule-table td.schedule-cell-addable:hover{background:#ecfdf5!important;box-shadow:inset 0 0 0 2px #86efac}
+.schedule-cell-add-hint{
+ display:inline-block;
+ color:#00843D;
+ font-size:11px;
+ font-weight:800;
+ border:1px dashed #86efac;
+ border-radius:6px;
+ padding:4px 7px;
+ opacity:0;
+ transition:opacity .15s;
+}
+
+.schedule-cell-addable:hover .schedule-cell-add-hint{
+ opacity:1;
+}
+.schedule-cell-presets{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.schedule-cell-presets button{border:1px solid #A5D6B8;background:#e8f5ec;color:#00552A;padding:8px 11px;border-radius:8px;font-size:12px;font-weight:800}
+.schedule-cell-presets button.active{background:#00843D;color:#fff;border-color:#00843D}
+.schedule-cell-context{margin:0 0 12px;padding:9px 11px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;color:#166534;font-size:13px;font-weight:750}
+.schedule-cell-empty{color:#8aab99;font-size:18px}
+.schedule-cell-shift{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;background:#f3faf6;border:1px solid #d7e9de;border-left:3px solid var(--shift-color,#00843D);border-radius:7px;padding:6px 4px;margin:3px 0;text-align:center;overflow:hidden;overflow-wrap:anywhere;word-break:normal}
+.schedule-cell-shift.mine{background:#e8f5ec;border-color:#A5D6B8;border-left-color:#00843D}
+.schedule-cell-time{display:block;max-width:100%;font-weight:800;color:#1e3a2a;white-space:normal;overflow-wrap:anywhere;word-break:normal;font-size:12px;line-height:1.25;font-variant-numeric:tabular-nums}
+.schedule-cell-task{display:block;max-width:100%;margin:0 0 4px;font-size:12px;line-height:1.2;color:#92400e;font-weight:850;overflow-wrap:anywhere}
+.schedule-cell-meta{display:block;max-width:100%;margin-top:3px;font-size:10px;line-height:1.2;color:#5a7a66;overflow-wrap:anywhere}
+.schedule-cell-actions{display:flex;justify-content:center;gap:4px;margin-top:5px}
+.schedule-cell-actions button{font-size:10px;padding:4px 6px;border-radius:5px;border:1px solid #b8d4c3;background:#fff;color:#2c4d3a}
+.schedule-table tr:hover td{background:#f6fbf8}
+.schedule-table tr:hover td:first-child{background:#e8f3ec}
+/* Wyróżnienie całego wiersza zalogowanego pracownika */
+.schedule-table tr.employee-own-row td{background:#e8f5ec}
+.schedule-table tr.employee-own-row td:first-child{background:#D4EAD9;border-left:4px solid #00843D}
+.schedule-table tr.employee-own-row:hover td{background:#DDF0E2}
+.schedule-table tr.employee-own-row:hover td:first-child{background:#D4EAD9}
+@media(max-width:600px){.schedule-table{min-width:760px}.schedule-table th:first-child,.schedule-table td:first-child{width:125px;min-width:125px}.schedule-table th,.schedule-table td{padding:7px 5px}.schedule-table td{height:66px}}
+.payroll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.payroll-table{width:100%;border-collapse:collapse;font-size:13px}
+.payroll-table th,.payroll-table td{padding:10px 7px;text-align:left;border-bottom:1px solid #d7e9de}
+.payroll-table th{color:#5a7a66;font-weight:700}
+.payroll-table td:last-child,.payroll-table th:last-child{text-align:right}
+.payroll-detail{background:#f3faf6;border:1px solid #d7e9de;border-radius:10px;padding:12px;margin-top:12px}
+.payroll-rate-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #d7e9de}
+.payroll-rate-row:last-child{border-bottom:0}
+.payroll-total-highlight{background:#e8f5ec;border:2px solid #00843D;border-radius:12px;padding:16px;margin-top:16px}
+.payroll-total-highlight strong{font-size:20px;color:#00552A}
+.payroll-total-secondary{display:flex;justify-content:space-between;gap:12px;padding:11px 13px;margin-top:9px;border:1px solid #d7e9de;border-radius:10px;background:#f3faf6;font-size:13px}
+.payroll-tbd-alert{background:#fff7ed;border:2px solid #f59e0b;border-left:7px solid #ea580c;border-radius:12px;padding:14px;margin:14px 0;box-shadow:0 3px 12px rgba(154,52,18,.10)}
+.payroll-tbd-alert h3{color:#9a3412;font-size:16px;margin:0 0 7px}
+.payroll-tbd-badge{display:inline-flex;align-items:center;gap:6px;background:#ffedd5;color:#9a3412;border:1px solid #fdba74;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;margin:3px 0 9px}
+.payroll-tbd-row{padding:10px 0;border-top:1px solid #fed7aa}
+.payroll-tbd-row .muted{color:#9a3412}
+@media(max-width:600px){.payroll-grid{grid-template-columns:1fr}.payroll-table{font-size:12px}}
+@media(max-width:600px){
+ main{padding:20px 14px}
+ .login-card{padding:20px}
+ .manager-grid{grid-template-columns:1fr 1fr}
+ .manager-card{padding:12px;gap:8px}
+ .manager-card-icon{font-size:20px}
+ .employee-item{align-items:flex-start;flex-wrap:wrap}
+ .employee-details{min-width:calc(100% - 35px)}
+ .employee-actions{width:100%;justify-content:flex-start;padding-left:24px}
+ .schedule-form-grid{grid-template-columns:1fr}
+ .schedule-shift{flex-wrap:wrap}
+ .schedule-shift-actions{width:100%;padding-left:18px}
+}
+
+/* Czytelne karty próśb w panelu Zosi */
+.request-card{display:block;margin:12px 0;padding:16px;border:1px solid #d7e9de;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(15,23,42,.045)}
+.request-card.pending{border-left:5px solid #f59e0b;background:linear-gradient(110deg,#fffbeb 0,#fff 38%)}
+.request-card.approved{border-left:5px solid #00843D}
+.request-card.rejected{border-left:5px solid #ef4444}
+.request-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.request-person{font-size:15px;font-weight:800;color:#00552A}
+.request-kind{display:block;color:#4a6b58;font-size:12px;margin-top:3px}
+.request-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800;background:#fef3c7;color:#92400e}
+.request-card.approved .request-status{background:#dcfce7;color:#166534}
+.request-card.rejected .request-status{background:#fee2e2;color:#991b1b}
+.request-detail{padding:14px;border-radius:12px;background:#f3faf6;border:1px solid #d7e9de;color:#172033;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.request-detail-title{font-size:11px;font-weight:850;letter-spacing:.45px;text-transform:uppercase;color:#5a7a66;margin:0 0 8px}
+.request-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.request-detail-item{padding:10px 11px;border-radius:9px;background:#fff;border:1px solid #d7e9de;min-width:0}
+.request-detail-item.proposed{background:#e8f5ec;border-color:#A5D6B8}
+.request-detail-item.adjusted{background:#f0fdf4;border-color:#bbf7d0}
+.request-detail-label{display:block;color:#5a7a66;font-size:11px;font-weight:750;margin-bottom:4px}
+.request-detail-value{display:block;color:#00552A;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.request-detail-arrow{text-align:center;color:#5a7a66;font-size:12px;font-weight:750;margin:8px 0 0}
+@media(max-width:560px){.request-detail-grid{grid-template-columns:1fr}}
+.request-comment{margin-top:10px;padding:12px 13px;border:1px solid #A5D6B8;border-radius:10px;background:#e8f5ec;color:#00552A;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.request-comment strong{display:block;margin-bottom:4px;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.request-manager-note{margin-top:9px;padding:10px 12px;border-radius:9px;background:#f3faf6;color:#4a6b58;font-size:12px}
+.request-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.request-delete-btn{border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;padding:8px 11px;border-radius:8px;font-size:12px;font-weight:750}
+
+
+/* Nawigacja sekcji ŻabkaPanel */
+.workspace-nav{display:flex;gap:7px;overflow-x:auto;padding:7px;margin:0 0 18px;background:#e8f3ec;border:1px solid #d5e8dc;border-radius:15px;scrollbar-width:thin;position:sticky;top:8px;z-index:5}
+.workspace-tab{flex:1 0 auto;min-width:76px;border:0;border-radius:10px;padding:11px 13px;background:transparent;color:#38624a;font-size:13px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .18s, color .18s, box-shadow .18s}
+.workspace-tab span{font-size:16px;line-height:1}
+.workspace-tab.active{background:#00843D;color:#fff;box-shadow:0 3px 9px #00552a24}
+.workspace-panel{display:none;animation:panelIn .18s ease-out}
+.workspace-panel.active{display:block}
+@keyframes panelIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.dashboard-intro{border-left:4px solid #B4D334;background:linear-gradient(120deg,#fff,#f3faf5)}
+.dashboard-intro h3{margin:8px 0;font-size:21px;color:#00552A}
+.dashboard-intro p{margin:0;color:#5a7a66;line-height:1.55}
+@media(max-width:600px){.workspace-nav{margin-left:-3px;margin-right:-3px;border-radius:12px;gap:4px}.workspace-tab{padding:10px 11px;font-size:12px;min-width:70px}.workspace-tab span{font-size:15px}#dashboardView{padding-top:15px} .workspace-panel .info-card{padding:17px}}
+
+/* Przywrócenie wcześniejszej, ciemnozielonej kolorystyki tła zewnętrznego. */
+:root{background:#073b27!important}
+html,body{background:#073b27!important}
+body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20 100%)!important}
+.app-shell{background:linear-gradient(180deg,#0d6240 0%,#0b5637 100%)!important;box-shadow:0 0 42px rgba(0,0,0,.16)!important}
+main{background:transparent!important}
+.dashboard-content{background:#14583d!important;border-color:rgba(190,224,193,.22)!important;box-shadow:0 10px 30px rgba(0,0,0,.12)!important}
+</style>
+<style>
+/* Styles for the starter page. They only apply to its own classes. */
+.hello-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f2ed;
+  color: #1b1817;
+}
+
+.hello-card {
+  max-width: 28rem;
+  margin: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.hello-card h1 {
+  margin-top: 0;
+  color: #c2560c;
+}
+
+.hello-card button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #fe9615;
+  color: #1b1817;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+</style>
+
+<style id="zabkapanel-redesign">
+:root{
+ --zp-green:#00843d;--zp-green-dark:#005b2b;--zp-green-deep:#073b27;--zp-lime:#c7df36;
+ --zp-bg:#f3f6f2;--zp-card:#fff;--zp-line:#e2e9e2;--zp-text:#18251d;--zp-muted:#718078;
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--zp-text);background:var(--zp-bg)
+}
+html{background:var(--zp-bg)} body{background:linear-gradient(180deg,#e8f2e9 0,#f4f6f3 300px);color:var(--zp-text);-webkit-font-smoothing:antialiased}
+.app-shell{max-width:1180px;min-height:100vh;background:transparent;box-shadow:0 0 60px rgba(18,55,33,.06)}
+.topbar{position:relative;background:var(--zp-green-deep);padding:17px clamp(16px,3vw,34px);min-height:82px;box-shadow:0 5px 22px rgba(0,55,28,.13)}
+.topbar:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--zp-lime),#8fc63d,var(--zp-green))}
+.brand{gap:13px}.brand-icon{width:48px;height:48px;border-radius:15px;background:var(--zp-lime);color:var(--zp-green-deep);font-size:27px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.brand h1{font-size:21px;letter-spacing:-.45px;font-weight:850}.brand span{color:#c4d9ca;font-size:12px;letter-spacing:.15px}
+.logout-btn{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.24);padding:10px 15px;border-radius:11px;font-weight:700;transition:.18s}
+.logout-btn:hover{background:rgba(255,255,255,.17)}
+main{padding:clamp(18px,3vw,34px)}
+.login-section{max-width:460px;margin:clamp(30px,7vh,76px) auto}
+.login-card,.info-card{background:var(--zp-card);border:1px solid var(--zp-line);border-radius:20px;padding:clamp(18px,2.4vw,27px);box-shadow:0 8px 28px rgba(19,54,32,.055)}
+.login-card{padding:30px;position:relative;overflow:hidden}.login-card:before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--zp-green),var(--zp-lime))}
+.login-heading{text-align:left;margin:5px 0 24px}.login-heading:before{content:"ŻP";display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#eff6d3;color:var(--zp-green-dark);font-weight:900;font-size:16px;margin-bottom:16px}
+.login-heading h2{font-size:29px;letter-spacing:-.8px;margin:0 0 6px;color:var(--zp-green-deep)}.login-heading p,.section-heading p{color:var(--zp-muted);line-height:1.45}
+.login-tabs{background:#f0f4ee;border:1px solid #e8eee7;border-radius:13px;padding:4px;gap:4px}.tab{border-radius:10px;color:#68776d;padding:12px;font-weight:750}.tab.active{background:white;color:var(--zp-green-dark);box-shadow:0 2px 8px rgba(20,50,30,.09)}
+label{color:#34463a;font-size:12px;letter-spacing:.1px;margin:17px 0 7px}
+input,.schedule-form select,.schedule-form input,select,textarea{border:1px solid #d7e1d8;background:#fbfdfb;border-radius:11px;padding:13px 14px;color:var(--zp-text);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus,.schedule-form input:focus,.schedule-form select:focus{border-color:var(--zp-green);box-shadow:0 0 0 3px rgba(0,132,61,.12);outline:none;background:white}
+.primary-btn,.secondary-btn{background:var(--zp-green);border:0;border-radius:11px;color:#fff;font-weight:800;box-shadow:0 3px 8px rgba(0,100,47,.12);transition:transform .15s,background .15s,box-shadow .15s}
+.primary-btn{padding:14px 16px}.primary-btn:hover,.secondary-btn:hover{background:var(--zp-green-dark);transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,100,47,.18)}
+.welcome-card{position:relative;overflow:hidden;background:linear-gradient(115deg,#06482b 0%,#00843d 62%,#39a64b 100%);border-radius:21px;padding:clamp(22px,3vw,31px);margin-bottom:23px;box-shadow:0 10px 25px rgba(0,91,43,.16)}
+.welcome-card:after{content:"";position:absolute;width:220px;height:220px;border:32px solid rgba(199,223,54,.13);border-radius:50%;right:-68px;top:-105px;pointer-events:none}
+.eyebrow{font-size:10px;letter-spacing:1.8px;color:#d9eb9a}.welcome-card h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.55px;margin:8px 0 5px}.welcome-card p{color:#d7f0dc}.avatar{width:55px;height:55px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);z-index:1}
+.dashboard-content>h2{font-size:22px;letter-spacing:-.4px;margin:0 0 16px;color:var(--zp-green-deep)}
+.info-card{margin-bottom:17px}.info-card h3{color:#1b3526;letter-spacing:-.2px}.info-card p{color:var(--zp-muted);line-height:1.5}
+.manager-grid{gap:14px;margin-bottom:20px}.manager-card{border:1px solid var(--zp-line);border-radius:16px;padding:19px;background:white;box-shadow:0 5px 18px rgba(19,54,32,.045);transition:transform .16s,box-shadow .16s}.manager-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(19,54,32,.08)}
+.manager-card-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#eff6df;font-size:22px}.manager-card strong{font-size:20px;color:var(--zp-green-dark)}.manager-card div span{font-size:12px;color:var(--zp-muted)}
+.section-heading{gap:12px}.section-heading h3{font-size:17px;color:var(--zp-green-deep)}.secondary-btn{padding:11px 16px}
+.employee-item,.employee-edit-panel{border:1px solid var(--zp-line);border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(19,54,32,.035)}.employee-item{padding:15px}.employee-item strong{color:#213b2b}.employee-item small{color:var(--zp-muted)}
+.employee-action-btn,.form-secondary-btn{border:1px solid #d6e3d8;background:#f6faf5;color:#285039;border-radius:9px;padding:8px 11px;font-weight:700}.employee-action-btn:hover,.form-secondary-btn:hover{background:#eaf3e9}
+.schedule-form{border:1px solid #dce8dc;border-radius:15px;background:#f8fbf7;padding:18px}.schedule-day{border:1px solid var(--zp-line);border-radius:14px;box-shadow:0 3px 12px rgba(19,54,32,.035)}.schedule-day h4{background:#edf4e9;color:#244b31;padding:13px 15px}.schedule-shift{border-color:#edf1ed}.schedule-shift.my-shift{background:#eff7e9;border-left-color:var(--zp-green)}
+.schedule-toolbar button,.schedule-nav button{border:1px solid #d8e3d9;border-radius:10px;color:#294a34;background:white;font-weight:750}.schedule-toolbar button:hover,.schedule-nav button:hover{background:#eff6e9}
+.schedule-status.published{background:#e8f5d6;color:#35651d}.schedule-table th{background:#edf4e9;color:#33513a}.schedule-table td,.schedule-table th{border-color:#e4ebe3}
+.request-card{border:1px solid var(--zp-line);border-radius:15px;box-shadow:0 4px 14px rgba(19,54,32,.045)}.request-card.pending{background:linear-gradient(110deg,#fffbed,#fff 42%)}.request-person{color:var(--zp-green-dark)}.request-detail{background:#f7faf6;border-color:#e3ebe2}.request-detail-item{border-color:#e4ebe3}.request-detail-value{color:#1d5631}.request-detail-item.proposed,.request-detail-item.adjusted{background:#eff7e9;border-color:#d6e8c8}
+.payroll-detail,.payroll-total-secondary{border-color:#e1e9e0;background:#f7faf6;border-radius:13px}.payroll-total-highlight{border-color:var(--zp-green);background:#eff7e9;border-radius:14px}.payroll-total-highlight strong{color:var(--zp-green-dark)}
+footer{color:#b8d2c2;padding:23px 15px;font-weight:600;letter-spacing:.2px}
+/* Ciemnozielone tło aplikacji; jasne karty zachowują czytelność. */
+:root{--zp-bg:#073b27}
+html,body{background:#073b27!important}
+body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20 100%)!important}
+/* Jasne tło nagłówków paneli poprawia kontrast bez zmiany koloru tekstu. */
+.dashboard-content>h2{display:table;background:#d9eb9a;padding:10px 16px;border:1px solid #c7df36;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.12);color:var(--zp-green-deep)}
+/* Jaśniejsza zieleń wewnątrz głównego kontenera aplikacji (obszar między czerwonymi liniami na podglądzie). */
+.app-shell{background:linear-gradient(180deg,#0d6240 0%,#0b5637 100%);box-shadow:0 0 42px rgba(0,0,0,.16)}
+.dashboard-intro .eyebrow{display:inline-block;padding:6px 10px;border-radius:999px;background:#e8f3d2;color:#24551f;font-weight:900;letter-spacing:1.5px}
+.message{line-height:1.45}
+@media(min-width:900px){.app-shell{min-height:100vh}.dashboard-content{max-width:1080px;margin:0 auto}.login-section{margin-top:7vh}}
+@media(max-width:600px){
+ body{background:#073b27!important}.app-shell{width:100%;box-shadow:none}.topbar{min-height:72px;padding:13px 16px}.brand-icon{width:43px;height:43px;border-radius:13px}.brand h1{font-size:19px}.brand span{font-size:11px}main{padding:17px 13px}.login-section{margin:30px auto}.login-card{padding:23px 19px;border-radius:18px}.welcome-card{border-radius:17px;margin-bottom:20px;padding:21px}.manager-grid{grid-template-columns:1fr 1fr;gap:9px}.manager-card{padding:13px 11px;gap:9px;align-items:flex-start;flex-direction:column}.manager-card-icon{width:38px;height:38px;font-size:19px}.manager-card strong{font-size:18px}.info-card{padding:17px;border-radius:16px}.section-heading{align-items:flex-start}.section-heading .secondary-btn{white-space:nowrap}.schedule-form{padding:14px}.request-card{padding:13px}.request-detail{padding:11px}.request-detail-grid{grid-template-columns:1fr}.employee-item{border-radius:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* Jaśniejszy kolor całego obszaru roboczego, w którym znajdują się nagłówki, nawigacja i karty. */
+.dashboard-content{
+  background:#14583d;
+  border:1px solid rgba(190,224,193,.22);
+  border-radius:22px;
+  padding:22px;
+  box-shadow:0 10px 30px rgba(0,0,0,.12);
+}
+@media(max-width:600px){
+  .dashboard-content{padding:15px 12px;border-radius:17px}
+}
+/* Nowy, szmaragdowo-petrolowy kolor górnego nagłówka — odróżnia go od tła, zachowując żabkową paletę. */
+.topbar{
+  background:linear-gradient(110deg,#087f4f 0%,#0b7052 100%)!important;
+  box-shadow:0 6px 22px rgba(0,35,24,.24);
+}
+.topbar:after{
+  background:linear-gradient(90deg,#d2e85a 0%,#a9d94b 48%,#62c58a 100%);
+}
+</style>
+
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="ŻabkaPanel">
+
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+ <div class="brand">
+  <div class="brand-icon">Ż</div>
+  <div><h1>ŻabkaPanel</h1><span>Centrum zarządzania sklepem</span></div>
+ </div>
+ <button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="Włącz tryb pełnoekranowy">⛶ Pełny ekran</button>
+ <button id="logoutBtn" class="logout-btn hidden">Wyloguj</button>
+</header>
+<main>
+<section id="loginView" class="login-section">
+ <div class="login-card">
+  <div class="login-heading"><h2>Witaj!</h2><p>Zaloguj się do ŻabkaPanel</p></div>
+  <div class="login-tabs">
+   <button class="tab active" data-mode="employee">Pracownik</button>
+   <button class="tab" data-mode="manager">Zosia</button>
+  </div>
+  <form id="employeeLoginForm">
+   <label for="employeeUsername">Login pracownika</label>
+   <input id="employeeUsername" type="text" inputmode="numeric" autocomplete="username" placeholder="Np. 3 lub 12" required>
+   <label for="employeePin">PIN</label>
+   <input id="employeePin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="6-cyfrowy PIN" required>
+   <button class="primary-btn" type="submit">Zaloguj się</button>
+  </form>
+  <form id="managerLoginForm" class="hidden">
+   <label for="managerPassword">Hasło Zosi</label>
+   <input id="managerPassword" type="password" autocomplete="current-password" placeholder="Wpisz hasło" required>
+   <button class="primary-btn" type="submit">Zaloguj się</button>
+  </form>
+  <p id="loginMessage" class="message"></p>
+ </div>
+</section>
+
+<section id="dashboardView" class="hidden">
+ <div class="welcome-card">
+  <div><span class="eyebrow">ZALOGOWANO</span><h2 id="welcomeName">Użytkownik</h2><p id="welcomeRole">Pracownik</p></div>
+  <div class="avatar" id="userAvatar">U</div>
+ </div>
+ <div id="employeeDashboard" class="dashboard-content hidden">
+  <h2>Panel pracownika</h2>
+  <nav class="workspace-nav" aria-label="Nawigacja pracownika">
+   <button type="button" class="workspace-tab active" data-workspace-target="employee-schedule"><span>▦</span> Grafik</button>
+   <button type="button" class="workspace-tab" data-workspace-target="employee-requests"><span>✉</span> Moje prośby</button>
+  </nav>
+  <section class="workspace-panel active" data-workspace-panel="employee-schedule">
+  <div class="info-card">
+   <div class="section-heading"><div><h3>Grafik pracy</h3><p>Opublikowany grafik całego zespołu</p></div></div>
+   <div id="employeeSchedule"></div>
+  </div>
+  </section>
+  <section class="workspace-panel" data-workspace-panel="employee-requests">
+  <div class="info-card" id="employeeRequestsCard">
+   <h3>Moje prośby</h3>
+   <p>Wyślij prośbę o wolne, zmianę godzin lub zamianę zmiany.</p>
+   <form id="employeeRequestForm" class="schedule-form">
+    <label for="requestType">Rodzaj prośby</label>
+    <select id="requestType" required><option value="leave">Prośba o wolne</option><option value="hours">Aktualizacja godzin zmiany</option><option value="actual_hours">Zgłoszenie przepracowanych godzin (dostawa/gazetka)</option><option value="swap">Zamiana zmiany</option></select>
+    <div id="requestLeaveFields"><label for="requestLeaveShift">Wybierz konkretną zmianę, z której chcesz mieć wolne</label><select id="requestLeaveShift" required></select></div>
+    <div id="requestActualHoursFields" class="hidden"><label for="requestActualShift">Wybierz zmianę bez ustalonych godzin</label><select id="requestActualShift"></select><p class="muted" style="margin:6px 0 10px">Wybierz np. dostawę lub gazetkę, a następnie wpisz rzeczywiste godziny pracy.</p><div class="schedule-form-grid"><div><label for="requestActualStart">Od</label><input id="requestActualStart" type="time"></div><div><label for="requestActualEnd">Do</label><input id="requestActualEnd" type="time"></div></div></div>
+    <div id="requestHoursFields" class="hidden"><label for="requestShift">Wybierz swoją zmianę</label><select id="requestShift"></select><div class="schedule-form-grid"><div><label for="requestStart">Od</label><input id="requestStart" type="time"></div><div><label for="requestEnd">Do</label><input id="requestEnd" type="time"></div></div><label style="display:flex;align-items:center;gap:9px;margin-top:12px"><input id="requestAdjustOther" type="checkbox" style="width:auto;margin:0"> Dostosować też godziny poprzedniego lub kolejnego pracownika?</label><div id="requestAdjustOtherFields" class="hidden"><label for="requestAdjustOtherShift">Wybierz zmianę drugiego pracownika</label><select id="requestAdjustOtherShift"></select><p class="muted" style="margin:6px 0 0">Jeśli wybierzesz poprzednią zmianę, jej koniec zostanie przesunięty na nowy początek Twojej zmiany. Jeśli wybierzesz kolejną zmianę, jej początek zostanie przesunięty na nowy koniec Twojej zmiany. Zmiana nastąpi dopiero po zatwierdzeniu przez Zosię.</p></div></div>
+    <div id="requestSwapFields" class="hidden"><label for="requestSwapShift">Twoja zmiana</label><select id="requestSwapShift"></select><label for="requestOtherEmployee">Pracownik, z którym chcesz się zamienić</label><select id="requestOtherEmployee"></select><label for="requestOtherShift">Zmiana drugiego pracownika</label><select id="requestOtherShift"></select></div>
+    <label for="requestMessage">Dodatkowa informacja (opcjonalnie)</label><input id="requestMessage" type="text" maxlength="300" placeholder="Np. powód lub ustalenia z pracownikiem">
+    <button class="primary-btn" type="submit">Wyślij prośbę</button><p id="employeeRequestMessage" class="message"></p>
+   </form>
+  </div>
+  </section>
+ </div>
+
+ <div id="managerDashboard" class="dashboard-content hidden">
+  <h2>Panel Zosi</h2>
+  <div class="manager-grid">
+   <div class="manager-card"><span class="manager-card-icon">👥</span><div><strong id="employeeCount">0</strong><span>Aktywni pracownicy</span></div></div>
+   <div class="manager-card"><span class="manager-card-icon">📅</span><div><strong>Grafik</strong><span>Zarządzanie zmianami</span></div></div>
+  </div>
+  <nav class="workspace-nav" aria-label="Nawigacja kierownika">
+   <button type="button" class="workspace-tab active" data-workspace-target="manager-home"><span>⌂</span> Start</button>
+   <button type="button" class="workspace-tab" data-workspace-target="manager-schedule"><span>▦</span> Grafik</button>
+   <button type="button" class="workspace-tab" data-workspace-target="manager-requests"><span>✉</span> Prośby</button>
+   <button type="button" class="workspace-tab" data-workspace-target="manager-team"><span>♙</span> Zespół</button>
+   <button type="button" class="workspace-tab" data-workspace-target="manager-payroll"><span> zł </span> Rozliczenia</button>
+  </nav>
+  <section class="workspace-panel active" data-workspace-panel="manager-home">
+   <div class="info-card dashboard-intro"><span class="eyebrow">CENTRUM SKLEPU</span><h3>Witaj w ŻabkaPanel, Zosiu!</h3><p>Najważniejsze informacje o pracy sklepu w jednym miejscu.</p></div>
+   <div id="managerHomeStats" class="manager-home-host"><p class="muted">Ładowanie podsumowania...</p></div>
+   <div class="info-card"><h3>Szybkie akcje</h3><div class="manager-quick-actions">
+    <button type="button" class="secondary-btn" data-workspace-target="manager-schedule">＋ Dodaj zmianę / grafik</button>
+    <button type="button" class="secondary-btn" data-workspace-target="manager-requests">✉ Sprawdź prośby</button>
+    <button type="button" class="secondary-btn" data-workspace-target="manager-team">♙ Zarządzaj zespołem</button>
+    <button type="button" class="secondary-btn" data-workspace-target="manager-payroll">zł Otwórz rozliczenia</button>
+   </div></div>
+  </section>
+  <section class="workspace-panel" data-workspace-panel="manager-requests">
+  <div class="info-card" id="managerRequestsCard"><h3>Prośby pracowników</h3><p>Rozpatruj zgłoszenia i sprawdzaj nieobsadzone zmiany.</p><div id="managerRequestsList"><p class="muted">Ładowanie...</p></div><h3 style="margin-top:22px">Nieobsadzone zmiany</h3><div id="unfilledShiftsList"><p class="muted">Ładowanie...</p></div></div>
+  </section>
+  <section class="workspace-panel" data-workspace-panel="manager-schedule">
+  <div class="info-card" id="managerScheduleCard">
+   <div class="section-heading"><div><h3>Grafik tygodniowy</h3><p>Twórz, edytuj i publikuj zmiany zespołu</p></div></div>
+   <div id="managerSchedule"></div>
+  </div>
+  </section>
+  <section class="workspace-panel" data-workspace-panel="manager-payroll">
+   <div class="info-card" id="payrollCard">
+    <div class="section-heading"><div><h3>Wynagrodzenia i rozliczenie miesiąca</h3><p>Kwoty netto obliczane na podstawie aktualnego grafiku</p></div></div>
+    <label for="payrollMonth">Miesiąc rozliczeniowy</label>
+    <input id="payrollMonth" type="month">
+    <div id="payrollSummary" style="margin-top:14px"><p class="muted">Ładowanie rozliczenia...</p></div>
+    <div class="payroll-detail" style="margin-top:18px">
+     <h3 style="margin:0 0 5px">Stawki godzinowe netto</h3>
+     <form id="payrollRateForm">
+      <div class="payroll-grid">
+       <div><label for="regularHourlyRate">Zwykły dzień handlowy (zł/h)</label><input id="regularHourlyRate" type="number" min="0" step="0.01" placeholder="Np. 30,00" required></div>
+       <div><label for="specialHourlyRate">Niedziela niehandlowa / święto (zł/h)</label><input id="specialHourlyRate" type="number" min="0" step="0.01" placeholder="Np. 40,00" required></div>
+      </div>
+      <button class="primary-btn" type="submit">Zapisz stawki</button>
+      <p id="payrollRateMessage" class="message"></p>
+     </form>
+    </div>
+   </div>
+  </section>
+  <section class="workspace-panel" data-workspace-panel="manager-team">
+  <div class="section-heading">
+   <div><h3>Pracownicy</h3><p>Zarządzaj kontami zespołu</p></div>
+   <button id="showAddEmployeeBtn" class="secondary-btn">+ Dodaj</button>
+  </div>
+  <div id="addEmployeePanel" class="info-card hidden">
+   <h3>Nowy pracownik</h3>
+   <form id="addEmployeeForm">
+    <label for="newEmployeeName">Imię i nazwisko</label>
+    <input id="newEmployeeName" type="text" maxlength="80" placeholder="Np. Jan Kowalski" required>
+    <label for="newEmployeeUsername">Login numeryczny</label>
+    <input id="newEmployeeUsername" type="text" inputmode="numeric" maxlength="10" placeholder="Np. 12" required>
+    <label for="newEmployeePin">PIN – 6 cyfr</label>
+    <input id="newEmployeePin" type="password" inputmode="numeric" maxlength="6" placeholder="Ustaw PIN" required>
+    <button class="primary-btn" type="submit">Utwórz konto</button>
+    <button id="cancelAddEmployeeBtn" class="text-btn" type="button">Anuluj</button>
+   </form>
+   <p id="addEmployeeMessage" class="message"></p>
+  </div>
+  <div id="employeeEditPanel" class="employee-edit-panel hidden">
+   <h3 id="employeeEditTitle">Edytuj pracownika</h3>
+   <p id="employeeEditDescription" class="panel-description"></p>
+   <form id="employeeEditForm" class="hidden">
+    <label for="editEmployeeName">Imię i nazwisko</label>
+    <input id="editEmployeeName" type="text" maxlength="80" required>
+    <label for="editEmployeeUsername">Login numeryczny</label>
+    <input id="editEmployeeUsername" type="text" inputmode="numeric" maxlength="10" required>
+    <div class="form-actions">
+     <button class="primary-btn" type="submit">Zapisz zmiany</button>
+     <button id="cancelEmployeeEdit" class="form-secondary-btn" type="button">Anuluj</button>
+    </div>
+   </form>
+   <form id="employeePinForm" class="hidden">
+    <label for="editEmployeePin">Nowy PIN – 6 cyfr</label>
+    <input id="editEmployeePin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Wpisz nowy PIN" required>
+    <label for="editEmployeePinRepeat">Powtórz nowy PIN</label>
+    <input id="editEmployeePinRepeat" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Wpisz PIN ponownie" required>
+    <div class="form-actions">
+     <button class="primary-btn" type="submit">Zmień PIN</button>
+     <button id="cancelEmployeePin" class="form-secondary-btn" type="button">Anuluj</button>
+    </div>
+   </form>
+   <p id="employeeEditMessage" class="message"></p>
+  </div>
+  <div id="employeeList" class="employee-list"><p class="muted">Ładowanie pracowników...</p></div>
+  </section>
+ </div>
+</section>
+</main>
+<footer>ŻabkaPanel <span>•</span> Organizacja pracy zespołu</footer>
+</div>
+
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+/* KONFIGURACJA SUPABASE */
+const SUPABASE_URL="https://jottetijmlnyihijrdce.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Vjx2nK2BqaT5lz1MlFFPXg_F6Rgdb6Q";
+const MANAGER_EMAIL="szymek.skapczyk999@gmail.com";
+
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+ auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
+
+/* ELEMENTY INTERFEJSU */
+const $=selector=>document.querySelector(selector);
+const loginView=$("#loginView"),dashboardView=$("#dashboardView");
+const employeeLoginForm=$("#employeeLoginForm"),managerLoginForm=$("#managerLoginForm");
+const loginMessage=$("#loginMessage"),logoutBtn=$("#logoutBtn");
+const employeeDashboard=$("#employeeDashboard"),managerDashboard=$("#managerDashboard");
+const managerSchedule=$("#managerSchedule"),employeeSchedule=$("#employeeSchedule");
+const welcomeName=$("#welcomeName"),welcomeRole=$("#welcomeRole"),userAvatar=$("#userAvatar");
+const employeeList=$("#employeeList"),employeeCount=$("#employeeCount");
+const addEmployeePanel=$("#addEmployeePanel"),addEmployeeForm=$("#addEmployeeForm");
+const addEmployeeMessage=$("#addEmployeeMessage");
+const employeeEditPanel=$("#employeeEditPanel"),employeeEditTitle=$("#employeeEditTitle");
+const employeeEditDescription=$("#employeeEditDescription");
+const employeeEditForm=$("#employeeEditForm"),employeePinForm=$("#employeePinForm");
+const employeeEditMessage=$("#employeeEditMessage");
+
+let currentProfile=null,selectedEmployee=null;
+
+function showMessage(element,message,success=false){
+ element.textContent=message;
+ element.classList.toggle("success",success);
+}
+function setLoading(button,loading,originalText){
+ button.disabled=loading;
+ button.textContent=loading?"Proszę czekać...":originalText;
+}
+function showLogin(){
+ loginView.classList.remove("hidden");
+ dashboardView.classList.add("hidden");
+ logoutBtn.classList.add("hidden");
+}
+async function loadManagerHomeStats(){
+ const host=$("#managerHomeStats");if(!host)return;
+ host.innerHTML='<p class="muted">Ładowanie podsumowania...</p>';
+ try{
+  const now=new Date();const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  const [pendingResult,shiftResult]=await Promise.all([
+   supabase.from("sm_requests").select("id",{count:"exact",head:true}).eq("status","pending"),
+   supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id,planned_employee_name_snapshot").gte("planned_date",today).order("planned_date",{ascending:true}).order("planned_start_at",{ascending:true}).limit(6)
+  ]);
+  if(pendingResult.error)throw pendingResult.error;if(shiftResult.error)throw shiftResult.error;
+  const shifts=shiftResult.data||[];const ids=[...new Set(shifts.map(x=>x.planned_employee_id).filter(Boolean))];let peopleById={};
+  if(ids.length){const peopleResult=await supabase.from("sm_profiles").select("id,display_name").in("id",ids);if(peopleResult.error)throw peopleResult.error;peopleById=Object.fromEntries((peopleResult.data||[]).map(x=>[x.id,x.display_name]));}
+  const fmt=value=>value?new Date(value).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}):"";
+  const upcoming=shifts.length?shifts.map(shift=>{
+   const isMine=Boolean(currentProfile&&currentProfile.role==="manager"&&shift.planned_employee_id===currentProfile.id);
+   const who=isMine?"Zosia (Ty)":(peopleById[shift.planned_employee_id]||shift.planned_employee_name_snapshot||"Nieprzypisany pracownik");
+   const hours=shift.time_to_be_determined?(shift.task_name||"Godziny do ustalenia"):`${fmt(shift.planned_start_at)}–${fmt(shift.planned_end_at)}`;
+   return `<div class="manager-upcoming-item${isMine?" manager-upcoming-item-mine":""}"><div><strong>${escapeHTML(who)}</strong><small>${escapeHTML(formatDatePL(shift.planned_date))}</small></div><strong>${escapeHTML(hours)}</strong></div>`;
+  }).join(""):'<p class="muted">Brak zaplanowanych najbliższych zmian.</p>';
+  host.innerHTML=`<div class="manager-home-content">
+   <div class="manager-home-card"><h3>Prośby do rozpatrzenia</h3><div class="manager-home-metric">${pendingResult.count||0}</div><div class="manager-home-caption">Oczekujące zgłoszenia pracowników</div><button type="button" class="text-btn" data-workspace-target="manager-requests">Przejdź do próśb →</button></div>
+   <div class="manager-home-card"><h3>Najbliższe zmiany</h3><div class="manager-upcoming-list">${upcoming}</div><button type="button" class="text-btn" data-workspace-target="manager-schedule">Otwórz grafik →</button></div>
+  </div>`;
+ }catch(error){console.error("Manager home summary error:",error);host.innerHTML='<p class="schedule-message">Nie udało się wczytać podsumowania. Pozostałe zakładki działają normalnie.</p>';}
+}
+
+function showDashboard(profile){
+ currentProfile=profile;
+ loginView.classList.add("hidden");
+ dashboardView.classList.remove("hidden");
+ logoutBtn.classList.remove("hidden");
+ welcomeName.textContent=profile.role==="manager"?"Zosia":profile.display_name;
+ welcomeRole.textContent=profile.role==="manager"?"Kierowniczka":"Pracownik";
+ userAvatar.textContent=(profile.role==="manager"?"Zosia":(profile.display_name||"U")).charAt(0).toUpperCase();
+ if(profile.role==="manager"){
+  managerDashboard.classList.remove("hidden");
+  employeeDashboard.classList.add("hidden");
+  loadEmployees();
+  loadSchedule(true);
+  loadRequests(true);
+  loadManagerHomeStats();
+  loadPayrollRates().then(renderPayroll).catch(error=>{console.error("Load payroll rates error:",error);showMessage($("#payrollRateMessage"),error.message||"Nie udało się wczytać stawek.");});
+ }else{
+  employeeDashboard.classList.remove("hidden");
+  managerDashboard.classList.add("hidden");
+  loadSchedule(false);
+ }
+}
+function closeEmployeeEditor(){
+ selectedEmployee=null;
+ employeeEditPanel.classList.add("hidden");
+ employeeEditForm.classList.add("hidden");
+ employeePinForm.classList.add("hidden");
+ employeeEditForm.reset();
+ employeePinForm.reset();
+ showMessage(employeeEditMessage,"");
+}
+async function invokeEmployeeManagement(body){
+ const {data,error}=await supabase.functions.invoke("sm-manage-employee",{body});
+ if(error){
+  let message=error.message||"Wystąpił błąd.";
+  if(error.context&&typeof error.context.clone==="function"){
+   try{
+    const response=error.context.clone();
+    const responseText=await response.text();
+    if(responseText){
+     try{const details=JSON.parse(responseText);message=details.error||details.message||responseText;}
+     catch{message=responseText;}
+    }
+    console.error("Management function response:",responseText);
+   }catch(readError){console.error("Could not read response:",readError);}
+  }
+  throw new Error(message);
+ }
+ if(!data?.success)throw new Error(data?.error||"Operacja nie powiodła się.");
+ return data;
+}
+
+/* ZAKŁADKI LOGOWANIA */
+document.querySelectorAll(".tab").forEach(tab=>{
+ tab.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(item=>item.classList.remove("active"));
+  tab.classList.add("active");
+  const mode=tab.dataset.mode;
+  employeeLoginForm.classList.toggle("hidden",mode!=="employee");
+  managerLoginForm.classList.toggle("hidden",mode!=="manager");
+  showMessage(loginMessage,"");
+ });
+});
+
+/* POBIERANIE PROFILU */
+async function getProfile(userId){
+ const {data,error}=await supabase.from("sm_profiles")
+  .select("id, username, display_name, role, color, is_active")
+  .eq("id",userId).maybeSingle();
+ if(error)throw error;
+ if(!data||!data.is_active)throw new Error("Nie znaleziono aktywnego profilu użytkownika.");
+ return data;
+}
+
+/* LOGOWANIE PRACOWNIKA */
+employeeLoginForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=employeeLoginForm.querySelector('button[type="submit"]');
+ const username=$("#employeeUsername").value.trim(),pin=$("#employeePin").value;
+ if(!/^[0-9]{1,10}$/.test(username)){showMessage(loginMessage,"Nieprawidłowy login.");return;}
+ if(!/^[0-9]{6}$/.test(pin)){showMessage(loginMessage,"PIN musi mieć 6 cyfr.");return;}
+ setLoading(button,true,"Zaloguj się");showMessage(loginMessage,"");
+ try{
+  const email=`sm-employee-${username}@example.com`;
+  const {data,error}=await supabase.auth.signInWithPassword({email,password:pin});
+  if(error)throw error;
+  const profile=await getProfile(data.user.id);
+  if(profile.role!=="employee"||profile.username!==username){
+   await supabase.auth.signOut();
+   throw new Error("Dane konta są niezgodne.");
+  }
+  employeeLoginForm.reset();showDashboard(profile);
+ }catch(error){
+  console.error("Login error:",error);
+  showMessage(loginMessage,error.message||"Nieznany błąd logowania.");
+ }finally{setLoading(button,false,"Zaloguj się");}
+});
+
+/* LOGOWANIE KIEROWNIKA */
+managerLoginForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=managerLoginForm.querySelector('button[type="submit"]');
+ const password=$("#managerPassword").value;
+ setLoading(button,true,"Zaloguj się");showMessage(loginMessage,"");
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email:MANAGER_EMAIL,password});
+  if(error)throw error;
+  const profile=await getProfile(data.user.id);
+  if(profile.role!=="manager"){
+   await supabase.auth.signOut();
+   throw new Error("To konto nie ma uprawnień kierownika.");
+  }
+  managerLoginForm.reset();showDashboard(profile);
+ }catch(error){
+  console.error("Manager login error:",error);
+  showMessage(loginMessage,error.message||"Nieznany błąd logowania.");
+ }finally{setLoading(button,false,"Zaloguj się");}
+});
+
+/* WYLOGOWANIE */
+logoutBtn.addEventListener("click",async()=>{
+ const {error}=await supabase.auth.signOut();
+ if(error){console.error("Logout error:",error);alert("Nie udało się wylogować. Spróbuj ponownie.");return;}
+ currentProfile=null;closeEmployeeEditor();showLogin();
+});
+
+/* EDYTOR PRACOWNIKA */
+function openEmployeeEditor(employee,mode){
+ selectedEmployee=employee;
+ employeeEditPanel.classList.remove("hidden");
+ employeeEditForm.classList.add("hidden");
+ employeePinForm.classList.add("hidden");
+ employeeEditForm.reset();employeePinForm.reset();showMessage(employeeEditMessage,"");
+ if(mode==="update"){
+  employeeEditTitle.textContent="Edytuj pracownika";
+  employeeEditDescription.textContent=`Zmieniasz dane pracownika: ${employee.display_name}`;
+  $("#editEmployeeName").value=employee.display_name||"";
+  $("#editEmployeeUsername").value=employee.username||"";
+  employeeEditForm.classList.remove("hidden");
+ }
+ if(mode==="pin"){
+  employeeEditTitle.textContent="Zmiana PIN-u";
+  employeeEditDescription.textContent=`Ustaw nowy PIN dla pracownika: ${employee.display_name}`;
+  employeePinForm.classList.remove("hidden");
+ }
+ employeeEditPanel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ZAPIS EDYCJI PRACOWNIKA */
+employeeEditForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentProfile||currentProfile.role!=="manager"||!selectedEmployee){
+  showMessage(employeeEditMessage,"Brak uprawnień.");return;
+ }
+ const button=employeeEditForm.querySelector('button[type="submit"]');
+ const displayName=$("#editEmployeeName").value.trim();
+ const username=$("#editEmployeeUsername").value.trim();
+ if(displayName.length<2||displayName.length>80){
+  showMessage(employeeEditMessage,"Nazwa musi mieć od 2 do 80 znaków.");return;
+ }
+ if(!/^[0-9]{1,10}$/.test(username)){
+  showMessage(employeeEditMessage,"Login musi zawierać od 1 do 10 cyfr.");return;
+ }
+ setLoading(button,true,"Zapisz zmiany");showMessage(employeeEditMessage,"");
+ try{
+  await invokeEmployeeManagement({action:"update",employee_id:selectedEmployee.id,username,display_name:displayName});
+  showMessage(employeeEditMessage,"Dane pracownika zostały zaktualizowane.",true);
+  await loadEmployees();
+  setTimeout(closeEmployeeEditor,900);
+ }catch(error){
+  console.error("Employee update error:",error);
+  showMessage(employeeEditMessage,error.message||"Nie udało się zmienić danych.");
+ }finally{setLoading(button,false,"Zapisz zmiany");}
+});
+
+/* ZMIANA PIN-U */
+employeePinForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentProfile||currentProfile.role!=="manager"||!selectedEmployee){
+  showMessage(employeeEditMessage,"Brak uprawnień.");return;
+ }
+ const button=employeePinForm.querySelector('button[type="submit"]');
+ const pin=$("#editEmployeePin").value,repeatedPin=$("#editEmployeePinRepeat").value;
+ if(!/^[0-9]{6}$/.test(pin)){showMessage(employeeEditMessage,"PIN musi zawierać dokładnie 6 cyfr.");return;}
+ if(pin!==repeatedPin){showMessage(employeeEditMessage,"Wpisane PIN-y nie są identyczne.");return;}
+ setLoading(button,true,"Zmień PIN");showMessage(employeeEditMessage,"");
+ try{
+  await invokeEmployeeManagement({action:"change_pin",employee_id:selectedEmployee.id,pin});
+  employeePinForm.reset();
+  showMessage(employeeEditMessage,"PIN pracownika został zmieniony.",true);
+  setTimeout(closeEmployeeEditor,900);
+ }catch(error){
+  console.error("PIN change error:",error);
+  showMessage(employeeEditMessage,error.message||"Nie udało się zmienić PIN-u.");
+ }finally{setLoading(button,false,"Zmień PIN");}
+});
+$("#cancelEmployeeEdit").addEventListener("click",closeEmployeeEditor);
+$("#cancelEmployeePin").addEventListener("click",closeEmployeeEditor);
+
+/* LISTA PRACOWNIKÓW */
+async function loadEmployees(){
+ employeeList.replaceChildren();
+ const loading=document.createElement("p");
+ loading.className="muted";loading.textContent="Ładowanie pracowników...";
+ employeeList.appendChild(loading);
+ const {data,error}=await supabase.from("sm_profiles")
+  .select("id, username, display_name, color, is_active")
+  .eq("role","employee").order("display_name");
+ if(error){
+  console.error("Employees error:",error);
+  employeeList.textContent="Nie udało się pobrać listy pracowników.";return;
+ }
+ const activeEmployees=data.filter(e=>e.is_active);
+ const inactiveEmployees=data.filter(e=>!e.is_active);
+ employeeCount.textContent=activeEmployees.length;
+ employeeList.replaceChildren();
+
+ function createSection(title,employees,isActive){
+  const section=document.createElement("section");
+  section.style.marginBottom="22px";
+  const heading=document.createElement("h3");
+  heading.textContent=`${title} (${employees.length})`;
+  heading.style.margin="0 0 11px";
+  section.appendChild(heading);
+  if(!employees.length){
+   const empty=document.createElement("p");
+   empty.className="muted";
+   empty.textContent=isActive?"Brak aktywnych pracowników.":"Brak nieaktywnych kont.";
+   section.appendChild(empty);return section;
+  }
+  const list=document.createElement("div");list.className="employee-list";
+  employees.forEach(employee=>{
+   const item=document.createElement("div");item.className="employee-item";
+   const color=document.createElement("div");
+   color.className="employee-color";color.style.backgroundColor=employee.color||"#00843D";
+   const details=document.createElement("div");details.className="employee-details";
+   const name=document.createElement("strong");name.textContent=employee.display_name;
+   const login=document.createElement("small");login.textContent=`Login: ${employee.username}`;
+   details.append(name,login);
+   const actions=document.createElement("div");actions.className="employee-actions";
+   if(isActive){
+    const editButton=document.createElement("button");
+    editButton.type="button";editButton.className="employee-action-btn";editButton.textContent="Edytuj";
+    editButton.addEventListener("click",()=>openEmployeeEditor(employee,"update"));
+    const pinButton=document.createElement("button");
+    pinButton.type="button";pinButton.className="employee-action-btn";pinButton.textContent="Zmień PIN";
+    pinButton.addEventListener("click",()=>openEmployeeEditor(employee,"pin"));
+    const deactivateButton=document.createElement("button");
+    deactivateButton.type="button";deactivateButton.className="employee-action-btn danger";deactivateButton.textContent="Dezaktywuj";
+    deactivateButton.addEventListener("click",async()=>{
+     if(!currentProfile||currentProfile.role!=="manager"){alert("Brak uprawnień do tej operacji.");return;}
+     if(!confirm(`Czy na pewno chcesz dezaktywować konto pracownika ${employee.display_name}?\n\nPracownik nie będzie mógł się zalogować. Jego dotychczasowa historia pozostanie w bazie.`))return;
+     deactivateButton.disabled=true;deactivateButton.textContent="Dezaktywowanie...";
+     try{
+      await invokeEmployeeManagement({action:"deactivate",employee_id:employee.id});
+      closeEmployeeEditor();await loadEmployees();
+      alert(`Konto pracownika ${employee.display_name} zostało dezaktywowane.`);
+     }catch(error){
+      console.error("Deactivation error:",error);
+      alert(error.message||"Nie udało się dezaktywować pracownika.");
+      deactivateButton.disabled=false;deactivateButton.textContent="Dezaktywuj";
+     }
+    });
+    actions.append(editButton,pinButton,deactivateButton);
+   }else{
+    const inactiveLabel=document.createElement("small");
+    inactiveLabel.textContent="Konto nieaktywne";
+    inactiveLabel.style.color="#b91c1c";
+    inactiveLabel.style.fontWeight="650";
+    inactiveLabel.style.marginRight="5px";
+    const reactivateButton=document.createElement("button");
+    reactivateButton.type="button";reactivateButton.className="employee-action-btn";
+    reactivateButton.textContent="Aktywuj ponownie";
+    reactivateButton.addEventListener("click",async()=>{
+     if(!currentProfile||currentProfile.role!=="manager"){alert("Brak uprawnień do tej operacji.");return;}
+     if(!confirm(`Czy na pewno chcesz ponownie aktywować konto pracownika ${employee.display_name}?\n\nPracownik będzie mógł ponownie zalogować się przy użyciu dotychczasowego loginu i PIN-u.`))return;
+     reactivateButton.disabled=true;reactivateButton.textContent="Aktywowanie...";
+     try{
+      await invokeEmployeeManagement({action:"reactivate",employee_id:employee.id});
+      await loadEmployees();
+      alert(`Konto pracownika ${employee.display_name} zostało ponownie aktywowane.`);
+     }catch(error){
+      console.error("Reactivation error:",error);
+      alert(error.message||"Nie udało się ponownie aktywować pracownika.");
+      reactivateButton.disabled=false;reactivateButton.textContent="Aktywuj ponownie";
+     }
+    });
+    actions.append(inactiveLabel,reactivateButton);
+   }
+
+   // Trwałe usunięcie konta pracownika z zachowaniem historii.
+   const deleteButton=document.createElement("button");
+   deleteButton.type="button";
+   deleteButton.className="employee-action-btn danger";
+   deleteButton.textContent="Usuń trwale";
+   deleteButton.addEventListener("click",async()=>{
+    if(!currentProfile||currentProfile.role!=="manager"){
+     alert("Brak uprawnień do tej operacji.");
+     return;
+    }
+
+    const firstConfirmation=confirm(
+     `UWAGA! Czy na pewno chcesz TRWALE usunąć konto pracownika ${employee.display_name}?\n\n`+
+     "Pracownik utraci możliwość logowania. Jego profil i konto logowania zostaną usunięte.\n\n"+
+     "Historia grafiku i zgłoszeń pozostanie w bazie, ale powiązanie z kontem zostanie usunięte.\n\n"+
+     "Tej operacji nie można cofnąć."
+    );
+    if(!firstConfirmation)return;
+
+    const typedName=prompt(
+     `Aby potwierdzić trwałe usunięcie, wpisz dokładnie imię i nazwisko pracownika:\n\n${employee.display_name}`
+    );
+    if(typedName===null)return;
+    if(typedName.trim()!==employee.display_name.trim()){
+     alert("Wpisana nazwa nie zgadza się. Pracownik nie został usunięty.");
+     return;
+    }
+
+    deleteButton.disabled=true;
+    deleteButton.textContent="Usuwanie...";
+    try{
+     await invokeEmployeeManagement({action:"delete",employee_id:employee.id});
+     closeEmployeeEditor();
+     await loadEmployees();
+     alert(`Konto pracownika ${employee.display_name} zostało trwale usunięte. Historia grafiku i zgłoszeń została zachowana.`);
+    }catch(error){
+     console.error("Permanent employee deletion error:",error);
+     alert(error.message||"Nie udało się trwale usunąć pracownika.");
+     deleteButton.disabled=false;
+     deleteButton.textContent="Usuń trwale";
+    }
+   });
+   actions.append(deleteButton);
+
+   item.append(color,details,actions);list.appendChild(item);
+  });
+  section.appendChild(list);return section;
+ }
+ employeeList.appendChild(createSection("Aktywni pracownicy",activeEmployees,true));
+ employeeList.appendChild(createSection("Nieaktywni pracownicy",inactiveEmployees,false));
+}
+
+/* DODAWANIE PRACOWNIKA */
+$("#showAddEmployeeBtn").addEventListener("click",()=>{
+ addEmployeePanel.classList.remove("hidden");showMessage(addEmployeeMessage,"");
+});
+$("#cancelAddEmployeeBtn").addEventListener("click",()=>{
+ addEmployeePanel.classList.add("hidden");addEmployeeForm.reset();showMessage(addEmployeeMessage,"");
+});
+addEmployeeForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!currentProfile||currentProfile.role!=="manager"){
+  showMessage(addEmployeeMessage,"Brak uprawnień do tej operacji.");return;
+ }
+ const button=addEmployeeForm.querySelector('button[type="submit"]');
+ const displayName=$("#newEmployeeName").value.trim();
+ const username=$("#newEmployeeUsername").value.trim();
+ const pin=$("#newEmployeePin").value;
+ if(displayName.length<2||displayName.length>80){
+  showMessage(addEmployeeMessage,"Podaj prawidłowe imię i nazwisko.");return;
+ }
+ if(!/^[0-9]{1,10}$/.test(username)){
+  showMessage(addEmployeeMessage,"Login musi zawierać od 1 do 10 cyfr.");return;
+ }
+ if(!/^[0-9]{6}$/.test(pin)){
+  showMessage(addEmployeeMessage,"PIN musi zawierać dokładnie 6 cyfr.");return;
+ }
+ setLoading(button,true,"Utwórz konto");showMessage(addEmployeeMessage,"");
+ try{
+  const {data,error}=await supabase.functions.invoke("sm-create-employee",{
+   body:{username,display_name:displayName,pin}
+  });
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Nie udało się utworzyć konta.");
+  addEmployeeForm.reset();
+  showMessage(addEmployeeMessage,`Konto pracownika ${displayName} zostało utworzone.`,true);
+  await loadEmployees();
+ }catch(error){
+  console.error("Create employee error:",error);
+  let message=error.message||"Wystąpił błąd podczas tworzenia konta.";
+  if(error.context&&typeof error.context.clone==="function"){
+   try{
+    const response=error.context.clone();
+    const responseText=await response.text();
+    if(responseText){
+     try{const details=JSON.parse(responseText);message=details.error||details.message||responseText;}
+     catch{message=responseText;}
+    }
+    console.error("Edge Function response:",responseText);
+   }catch(readError){console.error("Could not read error response:",readError);}
+  }
+  showMessage(addEmployeeMessage,message);
+ }finally{setLoading(button,false,"Utwórz konto");}
+});
+
+/* MODUŁ GRAFIKU TYGODNIOWEGO */
+let scheduleWeekStart=getMondayISO(new Date());
+let schedulePeriod=null,scheduleShifts=[],schedulePeople=[],editingShiftId=null;
+let payrollRates=[];
+const payrollMonthInput=$("#payrollMonth");
+function currentMonthISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;}
+function moneyPL(value){return new Intl.NumberFormat("pl-PL",{style:"currency",currency:"PLN"}).format(value||0);}
+function dateFromMonthDay(month,day){return `${month}-${String(day).padStart(2,"0")}`;}
+function easterSunday(year){const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;return new Date(year,month-1,day);}
+function addCalendarDays(date,n){const d=new Date(date);d.setDate(d.getDate()+n);return d;}
+function polishHolidays(year){const fixed=["01-01","01-06","05-01","05-03","08-15","11-01","11-11","12-24","12-25","12-26"];const easter=easterSunday(year);const dates=new Set(fixed.map(x=>`${year}-${x}`));for(const offset of [1,49,60]){const d=addCalendarDays(easter,offset);dates.add(dateToISO(d));}return dates;}
+function isTradingSunday(iso){const d=new Date(iso+"T12:00:00");if(d.getDay()!==0)return false;const year=d.getFullYear(),month=d.getMonth()+1,day=d.getDate();const easter=easterSunday(year);const beforeEaster=addCalendarDays(easter,-7);if(iso===dateToISO(beforeEaster))return true;if([1,4,6,8].includes(month)){const last=new Date(year,month,0);if(last.getDay()===0&&day===last.getDate())return true;}if(month===12){const christmas=new Date(year,11,24);for(let n=1;n<=3;n++){const sunday=addCalendarDays(christmas,-((christmas.getDay()+7)%7)-7*(n-1));if(iso===dateToISO(sunday))return true;}}return false;}
+function isSpecialPayDay(iso){const d=new Date(iso+"T12:00:00");return polishHolidays(d.getFullYear()).has(iso)||(d.getDay()===0&&!isTradingSunday(iso));}
+function rateForDate(iso){let selected=null;for(const rate of payrollRates){if(rate.effective_from<=iso&&(!selected||rate.effective_from>selected.effective_from))selected=rate;}return selected;}
+
+function dateToISO(d){
+ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");
+ return `${y}-${m}-${day}`;
+}
+function getMondayISO(date){
+ const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+ const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return dateToISO(d);
+}
+function addDaysISO(iso,n){
+ const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);return dateToISO(d);
+}
+// GRANICA PRZEGLĄDANIA GRAFIKU — 3 MIESIĄCE WSTECZ
+function subtractCalendarMonths(date, months){
+ const result=new Date(date.getFullYear(),date.getMonth(),1);
+ result.setMonth(result.getMonth()-months);
+ const lastDay=new Date(result.getFullYear(),result.getMonth()+1,0).getDate();
+ result.setDate(Math.min(date.getDate(),lastDay));
+ return result;
+}
+function scheduleCutoffISO(){
+ return dateToISO(subtractCalendarMonths(new Date(),3));
+}
+function isScheduleWeekAllowed(weekStart){
+ const weekEnd=addDaysISO(weekStart,6);
+ // Tydzień jest dostępny, jeśli kończy się w dniu granicznym lub później.
+ return weekEnd>=scheduleCutoffISO();
+}
+function formatDatePL(iso,options={weekday:"long",day:"2-digit",month:"2-digit"}){
+ return new Date(iso+"T12:00:00").toLocaleDateString("pl-PL",options);
+}
+function minutesBetween(start,end){
+ return Math.round((new Date(end)-new Date(start))/60000);
+}
+function durationLabel(minutes){
+ const h=Math.floor(minutes/60),m=minutes%60;
+ return m?`${h} godz. ${m} min`:`${h} godz.`;
+}
+function localDateTimeISO(date,time){
+ return new Date(`${date}T${time}:00`).toISOString();
+}
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ŁADOWANIE GRAFIKU */
+async function loadSchedule(isManager){
+ const target=isManager?managerSchedule:employeeSchedule;
+ if(!target)return;
+
+ // Nie wczytujemy ani nie tworzymy okresów starszych niż 3 miesiące.
+ if(!isScheduleWeekAllowed(scheduleWeekStart)){
+  schedulePeriod=null;
+  scheduleShifts=[];
+  target.innerHTML='<p class="schedule-message">Nie można wyświetlić grafiku starszego niż 3 miesiące.</p>';
+  return;
+ }
+
+ target.innerHTML='<p class="muted">Ładowanie grafiku...</p>';
+ try{
+  if(isManager){
+   const peopleResult=await supabase.from("sm_profiles")
+    .select("id,display_name,role,color,is_active")
+    .eq("is_active",true).in("role",["employee","manager"]).order("display_name");
+   if(peopleResult.error)throw peopleResult.error;
+   schedulePeople=peopleResult.data||[];
+  }
+  const endDate=addDaysISO(scheduleWeekStart,6);
+  const {data:period,error:periodError}=await supabase.from("sm_schedule_periods")
+   .select("*").eq("start_date",scheduleWeekStart).eq("end_date",endDate).maybeSingle();
+  if(periodError)throw periodError;
+  schedulePeriod=period;
+  if(isManager&&!schedulePeriod){
+   const {data:newPeriod,error:createError}=await supabase.from("sm_schedule_periods")
+    .insert({
+     title:`Grafik ${formatDatePL(scheduleWeekStart,{day:"2-digit",month:"2-digit",year:"numeric"})} – ${formatDatePL(endDate,{day:"2-digit",month:"2-digit",year:"numeric"})}`,
+     start_date:scheduleWeekStart,end_date:endDate,status:"draft",created_by:currentProfile.id
+    }).select("*").single();
+   if(createError)throw createError;
+   schedulePeriod=newPeriod;
+  }
+  if(!schedulePeriod||(!isManager&&schedulePeriod.status!=="published")){
+   scheduleShifts=[];renderSchedule(isManager);return;
+  }
+  const {data:shifts,error:shiftsError}=await supabase.from("sm_shifts")
+   .select("id,schedule_period_id,planned_employee_id,planned_date,planned_start_at,planned_end_at,planned_break_minutes,time_to_be_determined,task_name,actual_employee_id,actual_start_at,actual_end_at,actual_break_minutes,actual_status,replacement_reason,notes")
+   .eq("schedule_period_id",schedulePeriod.id).order("planned_start_at");
+  if(shiftsError)throw shiftsError;
+  scheduleShifts=shifts||[];
+  if(!isManager){
+   const ids=[...new Set(scheduleShifts.flatMap(x=>[x.planned_employee_id,x.actual_employee_id]).filter(Boolean))];
+   if(ids.length){
+    const {data:people,error:peopleError}=await supabase.from("sm_profiles")
+     .select("id,display_name,color,role").in("id",ids);
+    if(peopleError)throw peopleError;
+    schedulePeople=people||[];
+   }else schedulePeople=[];
+  }
+  renderSchedule(isManager);
+ }catch(error){
+  console.error("Schedule load error:",error);
+  target.innerHTML=`<p class="schedule-message">Nie udało się załadować grafiku: ${escapeHTML(error.message||"błąd")}</p>`;
+ }
+}
+
+/* WYŚWIETLANIE GRAFIKU */
+function renderSchedule(isManager){
+ const target=isManager?managerSchedule:employeeSchedule;
+ const start=scheduleWeekStart,end=addDaysISO(start,6);
+ const published=schedulePeriod?.status==="published";
+ const previousWeekStart=addDaysISO(start,-7);
+ const canGoPrevious=isScheduleWeekAllowed(previousWeekStart);
+ const dayNames=["PON","WT","ŚR","CZW","PT","SB","ND"];
+ let html=`<div class="schedule-toolbar">
+  <button type="button" data-week="-7" ${canGoPrevious?"":"disabled"}>‹ Poprzedni</button>
+  <div class="schedule-week-label">${formatDatePL(start,{day:"2-digit",month:"long"})} – ${formatDatePL(end,{day:"2-digit",month:"long",year:"numeric"})}</div>
+  <button type="button" data-week="7">Następny ›</button>
+  <span class="schedule-status ${published?"published":""}">${published?"Opublikowany":"Wersja robocza"}</span>
+ </div>`;
+ if(!isManager&&!schedulePeriod)html+='<div class="schedule-empty">Grafik na ten tydzień nie został jeszcze opublikowany.</div>';
+ if(isManager){
+  html+=`<div class="schedule-toolbar">
+   ${published
+    ?'<button type="button" id="unpublishScheduleBtn" class="employee-action-btn danger">Przywróć wersję roboczą</button>'
+    :'<button type="button" id="publishScheduleBtn" class="secondary-btn">Opublikuj grafik</button>'}
+  </div>
+  <div id="shiftFormHost"></div><p id="scheduleMessage" class="schedule-message"></p>`;
+ }
+ const people=schedulePeople||[];
+ if(!people.length){
+  html+='<div class="schedule-empty">Brak pracowników do wyświetlenia.</div>';
+ }else{
+  html+='<div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>PRACOWNIK</th>';
+  for(let i=0;i<7;i++){
+   const date=addDaysISO(start,i);
+   html+=`<th>${dayNames[i]}<br><span style="font-weight:500;font-size:11px">${formatDatePL(date,{day:"2-digit",month:"2-digit"})}</span></th>`;
+  }
+  html+='</tr></thead><tbody>';
+  for(const person of people){
+   const isOwnRow=!isManager&&currentProfile&&person.id===currentProfile.id;
+   html+=`<tr class="${isOwnRow?"employee-own-row":""}"><td>${escapeHTML(person.role==="manager"?"Zosia":(person.display_name||"Pracownik"))}</td>`;
+   for(let i=0;i<7;i++){
+    const date=addDaysISO(start,i);
+    const dayShifts=scheduleShifts.filter(x=>x.planned_date===date&&x.planned_employee_id===person.id);
+    html+=isManager?`<td class="schedule-cell-addable" data-add-shift-person="${person.id}" data-add-shift-date="${date}" title="Kliknij, aby dodać zmianę">`:'<td>';
+    if(!dayShifts.length){html+=isManager?'<span class="schedule-cell-add-hint">+ Dodaj zmianę</span>':'<span class="schedule-cell-empty">—</span>';}
+    for(const shift of dayShifts){
+     const actual=shift.actual_employee_id?schedulePeople.find(p=>p.id===shift.actual_employee_id):null;
+     const isMine=!isManager&&shift.planned_employee_id===currentProfile.id;
+     const isTbd=shift.time_to_be_determined===true;
+     let timeText="Godziny do ustalenia";
+     if(!isTbd){
+      const from=new Date(shift.planned_start_at),to=new Date(shift.planned_end_at);
+      timeText=`${from.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${to.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;
+     }
+     html+=`<div class="schedule-cell-shift" style="--shift-color:${escapeHTML(person.color||"#00843D")}">
+      ${shift.task_name?`<span class="schedule-cell-task">${escapeHTML(shift.task_name)}</span>`:""}
+      <span class="schedule-cell-time">${timeText}</span>
+      ${actual&&actual.id!==person.id?`<span class="schedule-cell-meta">Zastępstwo: ${escapeHTML(actual.display_name)}</span>`:""}
+      ${isManager?`<div class="schedule-cell-actions"><button type="button" data-edit-shift="${shift.id}">Edytuj</button><button type="button" data-delete-shift="${shift.id}">Usuń</button></div>`:""}
+     </div>`;
+    }
+    html+='</td>';
+   }
+   html+='</tr>';
+  }
+  html+='</tbody></table></div>';
+ }
+ target.innerHTML=html;
+ target.querySelectorAll("[data-week]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const newWeekStart=addDaysISO(scheduleWeekStart,Number(btn.dataset.week));
+   if(!isScheduleWeekAllowed(newWeekStart))return;
+   scheduleWeekStart=newWeekStart;
+   loadSchedule(isManager);
+  });
+ });
+ if(isManager){
+  target.querySelectorAll("td[data-add-shift-person]").forEach(cell=>cell.addEventListener("click",event=>{if(event.target.closest("button"))return;showShiftForm(null,{personId:cell.dataset.addShiftPerson,date:cell.dataset.addShiftDate});}));
+  target.querySelector("#publishScheduleBtn")?.addEventListener("click",publishSchedule);
+  target.querySelector("#unpublishScheduleBtn")?.addEventListener("click",unpublishSchedule);
+  target.querySelectorAll("[data-edit-shift]").forEach(btn=>{
+   btn.addEventListener("click",()=>showShiftForm(scheduleShifts.find(x=>x.id===btn.dataset.editShift)));
+  });
+  target.querySelectorAll("[data-delete-shift]").forEach(btn=>{
+   btn.addEventListener("click",()=>deleteShift(btn.dataset.deleteShift));
+  });
+ }else if(currentProfile?.role==="employee"){fillRequestOptions();}
+}
+/* FORMULARZ DODAWANIA / EDYCJI ZMIANY */
+function showShiftForm(shift=null,context={}){
+ editingShiftId=shift?.id||null;
+ const host=managerSchedule.querySelector("#shiftFormHost");
+ const date=shift?(shift.planned_date||scheduleWeekStart):(context.date||scheduleWeekStart);
+ const selectedPersonId=shift?.planned_employee_id||context.personId||"";
+ const start=shift?.planned_start_at?new Date(shift.planned_start_at):null;
+ const end=shift?.planned_end_at?new Date(shift.planned_end_at):null;
+ const timeValue=d=>d?d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"06:00";
+ const isTbd=shift?.time_to_be_determined===true;
+
+ host.innerHTML=`<form class="schedule-form" id="shiftForm">
+  <h4>${shift?"Edytuj zmianę":"Nowa zmiana"}</h4>
+  ${context.personId&&!shift?`<div class="schedule-cell-context">Dodajesz zmianę: ${escapeHTML(schedulePeople.find(p=>p.id===context.personId)?.role==="manager"?"Zosia":(schedulePeople.find(p=>p.id===context.personId)?.display_name||"Pracownik"))} · ${escapeHTML(formatDatePL(date))}</div><input id="shiftDate" type="hidden" value="${date}"><input id="shiftPerson" type="hidden" value="${context.personId}">`:`<div class="schedule-form-grid">
+   <div><label for="shiftDate">Dzień</label><input id="shiftDate" type="date" min="${scheduleWeekStart}" max="${addDaysISO(scheduleWeekStart,6)}" value="${date}" required></div>
+   <div><label for="shiftPerson">Pracownik</label><select id="shiftPerson" required>
+     ${schedulePeople.map(p=>`<option value="${p.id}" ${p.id===selectedPersonId?"selected":""}>${escapeHTML(p.role==="manager"?"Zosia":p.display_name)}</option>`).join("")}
+    </select></div>
+  </div>`}
+
+  <label class="schedule-checkbox">
+   <input id="shiftTbd" type="checkbox" ${isTbd?"checked":""}>
+   Godziny rozpoczęcia i zakończenia są jeszcze do ustalenia
+  </label>
+
+  <div id="shiftTaskFields" style="${isTbd?"":"display:none"}">
+   <label for="shiftTaskName">Nazwa zadania</label>
+   <input id="shiftTaskName" type="text" maxlength="100"
+    placeholder="Np. Gazetka, dostawa, inwentaryzacja"
+    value="${escapeHTML(shift?.task_name||"")}" ${isTbd?"required":""}>
+  </div>
+
+  <div id="shiftTimeFields" style="${isTbd?"display:none":""}">
+   <div class="schedule-cell-presets">
+    <button type="button" data-shift-preset="first">Pierwsza zmiana · 06:00–14:30</button>
+    <button type="button" data-shift-preset="second">Druga zmiana · 14:30–23:00</button>
+   </div>
+   <div class="schedule-form-grid">
+   <div><label for="shiftStart">Od</label><input id="shiftStart" type="time" value="${timeValue(start)}" ${isTbd?"":"required"}></div>
+   <div><label for="shiftEnd">Do</label><input id="shiftEnd" type="time" value="${shift?timeValue(end):"14:30"}" ${isTbd?"":"required"}></div>
+   </div>
+  </div>
+
+  <div class="form-actions">
+   <button class="primary-btn" type="submit">${shift?"Zapisz zmianę":"Dodaj zmianę"}</button>
+   <button class="form-secondary-btn" type="button" id="cancelShiftForm">Anuluj</button>
+  </div>
+  <p id="shiftFormMessage" class="schedule-message"></p>
+ </form>`;
+
+ host.querySelector("#cancelShiftForm").addEventListener("click",()=>{
+  editingShiftId=null;
+  host.innerHTML="";
+ });
+
+ host.querySelector("#shiftTbd").addEventListener("change",e=>{
+  const isChecked=e.target.checked;
+  const timeFields=host.querySelector("#shiftTimeFields");
+  const taskFields=host.querySelector("#shiftTaskFields");
+  const taskInput=host.querySelector("#shiftTaskName");
+  const startInput=host.querySelector("#shiftStart");
+  const endInput=host.querySelector("#shiftEnd");
+
+  timeFields.style.display=isChecked?"none":"block";
+  taskFields.style.display=isChecked?"block":"none";
+
+  startInput.required=!isChecked;
+  endInput.required=!isChecked;
+  taskInput.required=isChecked;
+ });
+
+ host.querySelectorAll("[data-shift-preset]").forEach(button=>button.addEventListener("click",()=>{
+  const preset=button.dataset.shiftPreset;
+  host.querySelector("#shiftStart").value=preset==="first"?"06:00":"14:30";
+  host.querySelector("#shiftEnd").value=preset==="first"?"14:30":"23:00";
+  host.querySelectorAll("[data-shift-preset]").forEach(x=>x.classList.toggle("active",x===button));
+ }));
+ host.querySelector("#shiftForm").addEventListener("submit",saveShift);
+ host.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ZAPIS ZMIANY */
+async function saveShift(event){
+ event.preventDefault();
+
+ const date=$("#shiftDate").value;
+ const personId=$("#shiftPerson").value;
+ const from=$("#shiftStart").value;
+ const to=$("#shiftEnd").value;
+ const timeTbd=$("#shiftTbd").checked;
+ const taskName=$("#shiftTaskName").value.trim();
+ const msg=$("#shiftFormMessage");
+
+ if(!date||!personId){
+  msg.textContent="Wybierz dzień i pracownika.";
+  return;
+ }
+
+ const weekEnd=addDaysISO(scheduleWeekStart,6);
+ if(!schedulePeriod||!isScheduleWeekAllowed(scheduleWeekStart)||date<scheduleWeekStart||date>weekEnd){
+  msg.textContent="Nie można zapisać zmiany poza dozwolonym tygodniem grafiku.";
+  return;
+ }
+
+ if(timeTbd&&!taskName){
+  msg.textContent="Wpisz nazwę zadania, np. Gazetka.";
+  $("#shiftTaskName").focus();
+  return;
+ }
+
+ let start=null,end=null;
+
+ if(!timeTbd){
+  if(!from||!to){
+   msg.textContent="Podaj godzinę rozpoczęcia i zakończenia.";
+   return;
+  }
+
+  if(to<=from){
+   msg.textContent="Godzina zakończenia musi być późniejsza niż rozpoczęcia. Zmiany nocne na razie nie są obsługiwane.";
+   return;
+  }
+
+  start=localDateTimeISO(date,from);
+  end=localDateTimeISO(date,to);
+
+  const collision=scheduleShifts.some(x=>
+   x.id!==editingShiftId&&
+   !x.time_to_be_determined&&
+   x.planned_employee_id===personId&&
+   new Date(start)<new Date(x.planned_end_at)&&
+   new Date(end)>new Date(x.planned_start_at)
+  );
+
+  if(collision){
+   msg.textContent="Ta osoba ma już w tym czasie inną zmianę.";
+   return;
+  }
+ }
+
+ const payload={
+  schedule_period_id:schedulePeriod.id,
+  planned_employee_id:personId,
+  planned_date:date,
+  planned_start_at:start,
+  planned_end_at:end,
+  planned_break_minutes:0,
+  time_to_be_determined:timeTbd,
+  task_name:timeTbd?taskName:null
+ };
+
+ const button=event.submitter;
+ const originalText=editingShiftId?"Zapisz zmianę":"Dodaj zmianę";
+ setLoading(button,true,originalText);
+
+ try{
+  const result=editingShiftId
+   ?await supabase.from("sm_shifts").update(payload).eq("id",editingShiftId)
+   :await supabase.from("sm_shifts").insert(payload);
+
+  if(result.error)throw result.error;
+
+  const {error:periodUpdateError}=await supabase.from("sm_schedule_periods")
+   .update({updated_at:new Date().toISOString()})
+   .eq("id",schedulePeriod.id);
+
+  if(periodUpdateError)throw periodUpdateError;
+
+  editingShiftId=null;
+  await loadSchedule(true);
+  await renderPayroll();
+
+ }catch(error){
+  console.error("Save shift error:",error);
+  msg.textContent=error.message||"Nie udało się zapisać zmiany.";
+ }finally{
+  if(button.isConnected)setLoading(button,false,originalText);
+ }
+}
+
+/* USUWANIE ZMIANY */
+async function deleteShift(id){
+ const shift=scheduleShifts.find(x=>x.id===id);
+ if(!shift)return;
+ if(!confirm("Czy na pewno usunąć tę zmianę?"))return;
+ try{
+  const {error}=await supabase.from("sm_shifts").delete().eq("id",id);
+  if(error)throw error;
+  const {error:periodError}=await supabase.from("sm_schedule_periods")
+   .update({updated_at:new Date().toISOString()})
+   .eq("id",schedulePeriod.id);
+  if(periodError)throw periodError;
+  await loadSchedule(true);
+  await renderPayroll();
+ }catch(error){
+  alert(error.message||"Nie udało się usunąć zmiany.");
+ }
+}
+
+/* PUBLIKOWANIE GRAFIKU */
+async function publishSchedule(){
+ if(!schedulePeriod)return;
+ if(!scheduleShifts.length){alert("Dodaj przynajmniej jedną zmianę przed publikacją.");return;}
+ if(!confirm("Opublikować grafik? Będzie widoczny dla wszystkich pracowników."))return;
+ try{
+  const {error}=await supabase.from("sm_schedule_periods")
+   .update({status:"published",published_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+   .eq("id",schedulePeriod.id);
+  if(error)throw error;
+  await loadSchedule(true);
+ }catch(error){
+  alert(error.message||"Nie udało się opublikować grafiku.");
+ }
+}
+
+/* PRZYWRACANIE GRAFIKU DO WERSJI ROBOCZEJ */
+async function unpublishSchedule(){
+ if(!schedulePeriod)return;
+ if(schedulePeriod.status!=="published"){
+  alert("Ten grafik nie jest opublikowany.");
+  return;
+ }
+ const confirmed=confirm(
+  "Czy na pewno chcesz przywrócić grafik do wersji roboczej?\n\n"+
+  "Pracownicy przestaną widzieć ten tydzień jako opublikowany. Wszystkie zaplanowane zmiany zostaną zachowane."
+ );
+ if(!confirmed)return;
+ try{
+  const {error}=await supabase.from("sm_schedule_periods")
+   .update({status:"draft",published_at:null,updated_at:new Date().toISOString()})
+   .eq("id",schedulePeriod.id);
+  if(error)throw error;
+  await loadSchedule(true);
+  alert("Grafik został przywrócony do wersji roboczej.");
+ }catch(error){
+  console.error("Unpublish schedule error:",error);
+  alert(error.message||"Nie udało się przywrócić wersji roboczej.");
+ }
+}
+
+/* PROŚBY PRACOWNIKÓW */
+const requestTypeInput=$("#requestType");
+function requestShiftLabel(x, showManagerAsZosia=false){
+ const d=x.planned_date||"";const person=schedulePeople.find(p=>p.id===x.planned_employee_id);
+ let name=person?.display_name||"Pracownik";
+ if(showManagerAsZosia&&name==="Kierownik")name="Zosia";
+ const hours=x.time_to_be_determined?"godziny do ustalenia":`${new Date(x.planned_start_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${new Date(x.planned_end_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;
+ return `${formatDatePL(d)} · ${name} · ${hours}`;
+}
+function refreshRequestFields(){
+ const type=requestTypeInput.value;
+ $("#requestLeaveFields").classList.toggle("hidden",type!=="leave");
+ $("#requestActualHoursFields").classList.toggle("hidden",type!=="actual_hours");
+ $("#requestActualShift").required=type==="actual_hours";$("#requestActualStart").required=type==="actual_hours";$("#requestActualEnd").required=type==="actual_hours";
+ $("#requestHoursFields").classList.toggle("hidden",type!=="hours");
+ $("#requestSwapFields").classList.toggle("hidden",type!=="swap");
+ $("#requestLeaveShift").required=type==="leave";
+ $("#requestShift").required=type==="hours";$("#requestStart").required=type==="hours";$("#requestEnd").required=type==="hours";
+ $("#requestAdjustOtherFields").classList.toggle("hidden",type!=="hours"||!$("#requestAdjustOther").checked);
+ $("#requestAdjustOtherShift").required=type==="hours"&&$("#requestAdjustOther").checked;
+ $("#requestSwapShift").required=type==="swap";$("#requestOtherEmployee").required=type==="swap";$("#requestOtherShift").required=type==="swap";
+}
+requestTypeInput.addEventListener("change",refreshRequestFields);
+$("#requestAdjustOther").addEventListener("change",refreshRequestFields);
+let requestAvailableShifts=[];
+function fillOtherHoursShiftOptions(){
+ const own=requestAvailableShifts.find(x=>x.id===$("#requestShift").value);
+ const el=$("#requestAdjustOtherShift");
+ el.replaceChildren();
+ let candidates=[];
+ if(own&&own.planned_start_at&&own.planned_end_at){
+  const sameDay=requestAvailableShifts.filter(x=>x.id!==own.id&&x.planned_date===own.planned_date&&x.planned_employee_id&&x.planned_employee_id!==currentProfile?.id&&x.planned_start_at&&x.planned_end_at);
+  const previous=sameDay.filter(x=>new Date(x.planned_end_at)<=new Date(own.planned_start_at));
+  const next=sameDay.filter(x=>new Date(x.planned_start_at)>=new Date(own.planned_end_at));
+  // Pokazujemy tylko najbliższą poprzednią i najbliższą następną zmianę,
+  // aby przesunięcie nie nachodziło na inną zmianę pomiędzy nimi.
+  if(previous.length){
+   const nearestEnd=Math.max(...previous.map(x=>new Date(x.planned_end_at).getTime()));
+   candidates.push(...previous.filter(x=>new Date(x.planned_end_at).getTime()===nearestEnd));
+  }
+  if(next.length){
+   const nearestStart=Math.min(...next.map(x=>new Date(x.planned_start_at).getTime()));
+   candidates.push(...next.filter(x=>new Date(x.planned_start_at).getTime()===nearestStart));
+  }
+  candidates.sort((a,b)=>new Date(a.planned_start_at)-new Date(b.planned_start_at));
+ }
+ if(!candidates.length){
+  const o=document.createElement("option");o.value="";o.textContent="Brak poprzednich lub kolejnych zmian tego dnia";el.appendChild(o);return;
+ }
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Wybierz zmianę drugiego pracownika";el.appendChild(placeholder);
+ candidates.forEach(x=>{
+  const isPrevious=new Date(x.planned_end_at)<=new Date(own.planned_start_at);
+  const o=document.createElement("option");
+  o.value=x.id;
+  o.textContent=`${isPrevious?"← Poprzednia":"Następna →"} · ${requestShiftLabel(x,true)}`;
+  el.appendChild(o);
+ });
+}
+$("#requestShift").addEventListener("change",fillOtherHoursShiftOptions);
+async function fillRequestOptions(){
+ const fill=(selector,items)=>{const el=$(selector);if(!el)return;el.replaceChildren();if(!items.length){const empty=document.createElement("option");empty.value="";empty.textContent="Brak dostępnych zmian";el.appendChild(empty);return;}items.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=requestShiftLabel(x);el.appendChild(o);});};
+ try{
+  // Pobieramy opublikowane zmiany ze wszystkich tygodni, także z przeszłości.
+  // Aktualizacja godzin może dotyczyć również zakończonej zmiany.
+  const today=dateToISO(new Date());
+  const {data,error}=await supabase.from("sm_shifts").select("*").not("planned_date","is",null).order("planned_date",{ascending:true}).order("planned_start_at",{ascending:true});
+  if(error)throw error;
+  requestAvailableShifts=data||[];
+  const mineAll=requestAvailableShifts.filter(x=>x.planned_employee_id===currentProfile?.id);
+  const mineUpcoming=mineAll.filter(x=>x.planned_date>=today);
+  const mineForActualHours=mineAll.filter(x=>x.time_to_be_determined===true&&x.planned_date<=today);
+  fill("#requestShift",mineAll);fill("#requestLeaveShift",mineUpcoming);fill("#requestSwapShift",mineUpcoming);
+  fill("#requestActualShift",mineForActualHours);fillOtherHoursShiftOptions();
+  const others=schedulePeople.filter(p=>p.id!==currentProfile?.id&&p.role==="employee");
+  const otherSelect=$("#requestOtherEmployee");otherSelect.replaceChildren();
+  if(!others.length){const o=document.createElement("option");o.value="";o.textContent="Brak innych pracowników";otherSelect.appendChild(o);}
+  else others.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.display_name;otherSelect.appendChild(o);});
+  const fillOther=()=>fill("#requestOtherShift",requestAvailableShifts.filter(x=>x.planned_employee_id===otherSelect.value&&x.planned_date>=today));
+  otherSelect.onchange=fillOther;fillOther();
+ }catch(error){
+  console.error("Nie udało się pobrać zmian do próśb:",error);
+  ["#requestShift","#requestLeaveShift","#requestSwapShift","#requestOtherShift"].forEach(sel=>fill(sel,[]));
+  showMessage($("#employeeRequestMessage"),"Nie udało się pobrać listy zmian. Odśwież aplikację.");
+ }
+}
+async function submitEmployeeRequest(event){
+ event.preventDefault();if(!currentProfile||currentProfile.role!=="employee")return;
+ const type=requestTypeInput.value,payload={message:$("#requestMessage").value.trim()};
+ if(type==="leave"){
+  payload.shift_id=$("#requestLeaveShift").value;
+  const shift=requestAvailableShifts.find(x=>x.id===payload.shift_id);
+  if(!shift){showMessage($("#employeeRequestMessage"),"Wybierz konkretną zmianę.");return;}
+  payload.shift_date=shift.planned_date;payload.shift_start=shift.planned_start_at;payload.shift_end=shift.planned_end_at;payload.shift_task=shift.task_name||null;
+ }else if(type==="actual_hours"){
+  payload.shift_id=$("#requestActualShift").value;const shift=requestAvailableShifts.find(x=>x.id===payload.shift_id);
+  const from=$("#requestActualStart").value,to=$("#requestActualEnd").value;
+  if(!shift||!shift.time_to_be_determined||!from||!to||to<=from){showMessage($("#employeeRequestMessage"),"Wybierz zmianę bez ustalonych godzin i wpisz prawidłowy czas pracy.");return;}
+  payload.start_at=localDateTimeISO(shift.planned_date,from);payload.end_at=localDateTimeISO(shift.planned_date,to);payload.task_name=shift.task_name||null;payload.shift_date=shift.planned_date;
+ }else if(type==="hours"){
+  payload.shift_id=$("#requestShift").value;const shift=requestAvailableShifts.find(x=>x.id===payload.shift_id);
+  payload.original_start_at=shift?.planned_start_at||null;
+  payload.original_end_at=shift?.planned_end_at||null;
+  payload.start_at=shift?.planned_date?localDateTimeISO(shift.planned_date,$("#requestStart").value):null;
+  payload.end_at=shift?.planned_date?localDateTimeISO(shift.planned_date,$("#requestEnd").value):null;
+  payload.adjust_other_shift= $("#requestAdjustOther").checked;
+  if(payload.adjust_other_shift){
+   payload.adjust_other_shift_id=$("#requestAdjustOtherShift").value;
+   const linked=requestAvailableShifts.find(x=>x.id===payload.adjust_other_shift_id);
+   payload.adjust_other_original_start_at=linked?.planned_start_at||null;
+   payload.adjust_other_original_end_at=linked?.planned_end_at||null;
+   payload.adjust_other_shift_label=linked?requestShiftLabel(linked):"Zmiana drugiego pracownika";
+   if(linked&&shift?.planned_start_at&&linked.planned_end_at&&new Date(linked.planned_end_at)<=new Date(shift.planned_start_at))payload.adjust_other_shift_direction="previous";
+   else payload.adjust_other_shift_direction="next";
+  }
+  if(!payload.shift_id||!$("#requestStart").value||!$("#requestEnd").value||$("#requestEnd").value<=$("#requestStart").value){showMessage($("#employeeRequestMessage"),"Wybierz zmianę i prawidłowe godziny.");return;}
+  if(payload.adjust_other_shift&&!payload.adjust_other_shift_id){showMessage($("#employeeRequestMessage"),"Wybierz zmianę drugiego pracownika do dostosowania.");return;}
+ }else{
+  payload.shift_id=$("#requestSwapShift").value;payload.other_employee_id=$("#requestOtherEmployee").value;payload.other_shift_id=$("#requestOtherShift").value;
+  if(!payload.shift_id||!payload.other_employee_id||!payload.other_shift_id){showMessage($("#employeeRequestMessage"),"Wybierz obie zmiany i drugiego pracownika.");return;}
+ }
+ const button=event.submitter;setLoading(button,true,"Wyślij prośbę");showMessage($("#employeeRequestMessage"),"");
+ try{
+  const {error}=await supabase.from("sm_requests").insert({employee_id:currentProfile.id,request_type:type,payload});if(error)throw error;
+  $("#employeeRequestForm").reset();refreshRequestFields();showMessage($("#employeeRequestMessage"),"Prośba została wysłana do Zosi.",true);
+  window.setTimeout(()=>{const msg=$("#employeeRequestMessage");if(msg.textContent==="Prośba została wysłana do Zosi.")showMessage(msg,"");},3000);
+ }catch(error){showMessage($("#employeeRequestMessage"),error.message||"Nie udało się wysłać prośby.");}
+ finally{setLoading(button,false,"Wyślij prośbę");}
+}
+$("#employeeRequestForm").addEventListener("submit",submitEmployeeRequest);
+function requestTypeName(type){return ({leave:"Wolne",hours:"Aktualizacja godzin",actual_hours:"Przepracowane godziny",swap:"Zamiana zmian"})[type]||type;}
+function requestStatusName(status){return ({pending:"Oczekuje",approved:"Zatwierdzona",rejected:"Odrzucona"})[status]||status;}
+async function loadRequests(isManager){
+ if(!isManager)return;
+ const host=$("#managerRequestsList");if(!host||!currentProfile)return;
+ host.innerHTML='<p class="muted">Ładowanie próśb...</p>';
+ try{
+  const {data,error}=await supabase.from("sm_requests").select("*").order("created_at",{ascending:false});if(error)throw error;
+  if(!data?.length){host.innerHTML='<p class="muted">Brak zgłoszeń.</p>';$("#unfilledShiftsList").innerHTML='<p class="muted">Brak nieobsadzonych zmian.</p>';return;}
+  const ids=[...new Set(data.map(x=>x.employee_id))];
+  const pr=await supabase.from("sm_profiles").select("id,display_name").in("id",ids);if(pr.error)throw pr.error;
+  const names=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.display_name]));
+  const shiftIds=[...new Set(data.flatMap(r=>[r.payload?.shift_id,r.payload?.other_shift_id,r.payload?.adjust_other_shift_id].filter(Boolean)))];
+  let shiftMap=new Map();
+  if(shiftIds.length){const sr=await supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id,planned_employee_name_snapshot").in("id",shiftIds);if(sr.error)throw sr.error;shiftMap=new Map((sr.data||[]).map(x=>[x.id,x]));}
+  host.replaceChildren();
+  const fmtTime=value=>value?new Date(value).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}):"godziny do ustalenia";
+  const shiftInfo=(shift, personOverride=null)=>{
+   if(!shift)return {date:"Nie znaleziono zmiany",hours:"",person:personOverride||""};
+   // W historii zamiany osoba jest ustalana na podstawie zgłoszenia,
+   // a nie aktualnego przypisania zmiany w grafiku (które po akceptacji jest już zamienione).
+   let person=personOverride||schedulePeople.find(p=>p.id===shift.planned_employee_id)?.display_name||shift.planned_employee_name_snapshot||"Pracownik";
+   if(person==="Kierownik")person="Zosia";
+   const hours=shift.time_to_be_determined?(shift.task_name||"Godziny do ustalenia"):`${fmtTime(shift.planned_start_at)}–${fmtTime(shift.planned_end_at)}`;
+   return {date:shift.planned_date?formatDatePL(shift.planned_date):"Data nieznana",hours,person};
+  };
+  const item=(label,value,extra="")=>{const box=document.createElement("div");box.className=`request-detail-item ${extra}`;const l=document.createElement("span");l.className="request-detail-label";l.textContent=label;const v=document.createElement("span");v.className="request-detail-value";v.textContent=value;box.append(l,v);return box;};
+  const detailTitle=(text)=>{const t=document.createElement("div");t.className="request-detail-title";t.textContent=text;return t;};
+  data.forEach(r=>{
+   const card=document.createElement("div");card.className=`request-card ${r.status}`;
+   const head=document.createElement("div");head.className="request-card-head";
+   const who=document.createElement("div");const person=document.createElement("div");person.className="request-person";person.textContent=names[r.employee_id]||"Pracownik";
+   const kind=document.createElement("span");kind.className="request-kind";kind.textContent=requestTypeName(r.request_type);who.append(person,kind);
+   const status=document.createElement("span");status.className="request-status";status.textContent=requestStatusName(r.status);head.append(who,status);
+   const detail=document.createElement("div");detail.className="request-detail";
+   const payload=r.payload||{};
+   if(r.request_type==="leave"){
+    detail.appendChild(detailTitle("Prośba o wolne — wybrana zmiana"));const sh=shiftMap.get(payload.shift_id);const info=shiftInfo(sh);
+    detail.appendChild(item("Data",payload.shift_date?formatDatePL(payload.shift_date):info.date));detail.appendChild(item("Godziny",payload.shift_start?`${fmtTime(payload.shift_start)}–${fmtTime(payload.shift_end)}`:(payload.shift_task||info.hours)));
+   }else if(r.request_type==="actual_hours"){
+    const sh=shiftMap.get(payload.shift_id),info=shiftInfo(sh);detail.appendChild(detailTitle("Zgłoszone rzeczywiste godziny pracy"));
+    const grid=document.createElement("div");grid.className="request-detail-grid";grid.appendChild(item("Pracownik i data",`${info.person} · ${payload.shift_date?formatDatePL(payload.shift_date):info.date}`));grid.appendChild(item("Rodzaj zadania",payload.task_name||info.hours));grid.appendChild(item("Zgłoszone godziny",`${fmtTime(payload.start_at)}–${fmtTime(payload.end_at)}`,"proposed"));detail.appendChild(grid);
+   }else if(r.request_type==="hours"){
+    const sh=shiftMap.get(payload.shift_id),info=shiftInfo(sh);
+    detail.appendChild(detailTitle("Proponowana aktualizacja godzin"));const grid=document.createElement("div");grid.className="request-detail-grid";
+    const originalHours=payload.original_start_at&&payload.original_end_at?`${fmtTime(payload.original_start_at)}–${fmtTime(payload.original_end_at)}`:info.hours;
+    grid.appendChild(item("Pracownik i data",`${info.person} · ${info.date}`));grid.appendChild(item("Obecne godziny",originalHours));
+    grid.appendChild(item("Proponowane godziny",`${fmtTime(payload.start_at)}–${fmtTime(payload.end_at)}`,"proposed"));detail.appendChild(grid);
+    if(payload.adjust_other_shift){
+     const other=shiftMap.get(payload.adjust_other_shift_id),oi=shiftInfo(other);
+     const isPrevious=payload.adjust_other_shift_direction==="previous"||(other?.planned_end_at&&sh?.planned_start_at&&new Date(other.planned_end_at)<=new Date(sh.planned_start_at));
+     const section=document.createElement("div");section.style.marginTop="12px";
+     section.appendChild(detailTitle(isPrevious?"Dostosowanie poprzedniej zmiany":"Dostosowanie następnej zmiany"));
+     const g=document.createElement("div");g.className="request-detail-grid";
+     const otherOriginalHours=payload.adjust_other_original_start_at&&payload.adjust_other_original_end_at?`${fmtTime(payload.adjust_other_original_start_at)}–${fmtTime(payload.adjust_other_original_end_at)}`:oi.hours;
+     g.appendChild(item("Pracownik i data",`${oi.person} · ${oi.date}`));
+     g.appendChild(item("Obecne godziny",otherOriginalHours));
+     g.appendChild(item(isPrevious?"Nowy koniec":"Nowy początek",fmtTime(isPrevious?payload.start_at:payload.end_at),"adjusted"));
+     section.appendChild(g);detail.appendChild(section);
+    }
+   }else{
+    detail.appendChild(detailTitle("Proponowana zamiana zmian"));
+    const requesterName=names[r.employee_id]||schedulePeople.find(p=>p.id===r.employee_id)?.display_name||"Pracownik zgłaszający";
+    const otherEmployeeName=schedulePeople.find(p=>p.id===payload.other_employee_id)?.display_name||"Drugi pracownik";
+    const a=shiftInfo(shiftMap.get(payload.shift_id),requesterName);
+    const b=shiftInfo(shiftMap.get(payload.other_shift_id),otherEmployeeName);
+    const grid=document.createElement("div");grid.className="request-detail-grid";
+    grid.appendChild(item("Zmiana pracownika zgłaszającego",`${a.person} · ${a.date} · ${a.hours}`));grid.appendChild(item("Zmiana drugiego pracownika",`${b.person} · ${b.date} · ${b.hours}`));detail.appendChild(grid);
+    const arrow=document.createElement("div");arrow.className="request-detail-arrow";arrow.textContent="Po zatwierdzeniu pracownicy zamienią się tymi zmianami";detail.appendChild(arrow);
+   }
+   card.append(head,detail);
+   if(payload.message){const note=document.createElement("div");note.className="request-comment";const label=document.createElement("strong");label.textContent="Komentarz pracownika";const msg=document.createElement("span");msg.textContent=payload.message;note.append(label,msg);card.appendChild(note);}
+   if(r.manager_note){const note=document.createElement("div");note.className="request-manager-note";note.textContent=`Odpowiedź Zosi: ${r.manager_note}`;card.appendChild(note);}
+   const actions=document.createElement("div");actions.className="request-actions";
+   if(r.status==="pending"){
+    for(const decision of ["approved","rejected"]){const b=document.createElement("button");b.className="employee-action-btn";b.textContent=decision==="approved"?"✓ Zatwierdź":"✕ Odrzuć";b.addEventListener("click",async()=>{b.disabled=true;try{const {error}=await supabase.rpc("sm_review_request",{p_request_id:r.id,p_decision:decision,p_manager_note:null});if(error)throw error;await loadRequests(true);await loadSchedule(true);if(decision==="approved")await renderPayroll();}catch(e){alert(e.message||"Nie udało się rozpatrzyć prośby.");b.disabled=false;}});actions.appendChild(b);}
+   }else{
+    const del=document.createElement("button");del.className="request-delete-btn";del.textContent="Usuń prośbę";del.addEventListener("click",async()=>{if(!confirm("Usunąć to rozpatrzone zgłoszenie? Tej operacji nie można cofnąć."))return;del.disabled=true;try{const {error}=await supabase.from("sm_requests").delete().eq("id",r.id);if(error)throw error;await loadRequests(true);}catch(e){alert(e.message||"Nie udało się usunąć zgłoszenia.");del.disabled=false;}});actions.appendChild(del);
+   }
+   card.appendChild(actions);host.appendChild(card);
+  });
+  await loadUnfilledShifts(data);
+ }catch(error){host.innerHTML=`<p class="schedule-message">${escapeHTML(error.message||"Nie udało się pobrać próśb.")}</p>`;}
+}
+async function loadUnfilledShifts(requests){
+ const host=$("#unfilledShiftsList");const approved=requests.filter(r=>r.status==="approved"&&r.request_type==="leave");
+ const ids=[...new Set(approved.flatMap(r=>Array.isArray(r.affected_shift_ids)?r.affected_shift_ids:[]))];
+ if(!ids.length){host.innerHTML='<p class="muted">Brak nieobsadzonych zmian.</p>';return;}
+ const {data,error}=await supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id").in("id",ids);if(error)throw error;
+ const empty=(data||[]).filter(s=>!s.planned_employee_id);if(!empty.length){host.innerHTML='<p class="muted">Wszystkie zwolnione zmiany mają już przypisanych pracowników.</p>';return;}
+ const people=schedulePeople.filter(p=>p.role==="employee");host.replaceChildren();
+ empty.forEach(shift=>{const row=document.createElement("div");row.className="employee-item";row.style.display="block";const label=document.createElement("strong");const hours=shift.time_to_be_determined?shift.task_name||"Godziny do ustalenia":`${new Date(shift.planned_start_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${new Date(shift.planned_end_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;label.textContent=`${formatDatePL(shift.planned_date)} · ${hours}`;const select=document.createElement("select");select.style.marginTop="9px";select.innerHTML='<option value="">Wybierz pracownika...</option>'+people.map(p=>`<option value="${p.id}">${escapeHTML(p.display_name)}</option>`).join("");const b=document.createElement("button");b.className="employee-action-btn";b.style.marginTop="9px";b.textContent="Przypisz pracownika";b.addEventListener("click",async()=>{if(!select.value)return alert("Wybierz pracownika.");b.disabled=true;try{const {error}=await supabase.from("sm_shifts").update({planned_employee_id:select.value,updated_at:new Date().toISOString()}).eq("id",shift.id);if(error)throw error;await loadSchedule(true);await loadRequests(true);await renderPayroll();}catch(e){alert(e.message||"Nie udało się przypisać pracownika.");b.disabled=false;}});row.append(label,select,b);host.appendChild(row);});
+}
+
+/* MIESIĘCZNE ROZLICZENIA I AKTUALNE STAWKI */
+let currentPayrollRates=null;
+async function loadPayrollRates(){
+ const {data,error}=await supabase.from("sm_current_rates").select("id,regular_rate,special_rate,updated_at").eq("id",true).maybeSingle();
+ if(error)throw error;
+ currentPayrollRates=data||null;
+ if(currentPayrollRates){
+  $("#regularHourlyRate").value=Number(currentPayrollRates.regular_rate).toFixed(2);
+  $("#specialHourlyRate").value=Number(currentPayrollRates.special_rate).toFixed(2);
+ }else{
+  $("#regularHourlyRate").value="";
+  $("#specialHourlyRate").value="";
+ }
+}
+$("#payrollRateForm").addEventListener("submit",async event=>{
+ event.preventDefault();if(!currentProfile||currentProfile.role!=="manager"){showMessage($("#payrollRateMessage"),"Brak uprawnień.");return;}
+ const regular=Number($("#regularHourlyRate").value),special=Number($("#specialHourlyRate").value),button=event.submitter;
+ if(!Number.isFinite(regular)||!Number.isFinite(special)||regular<0||special<0){showMessage($("#payrollRateMessage"),"Wpisz prawidłowe stawki.");return;}
+ setLoading(button,true,"Zapisz stawki");showMessage($("#payrollRateMessage"),"");
+ try{
+  const {error}=await supabase.from("sm_current_rates").upsert({id:true,regular_rate:regular,special_rate:special,updated_by:currentProfile.id,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error)throw error;
+  await loadPayrollRates();await renderPayroll();showMessage($("#payrollRateMessage"),"Stawki zostały zaktualizowane i obowiązują od teraz.",true);
+ }catch(error){console.error("Save current payroll rates error:",error);showMessage($("#payrollRateMessage"),error.message||"Nie udało się zapisać stawek.");}
+ finally{setLoading(button,false,"Zapisz stawki");}
+});
+payrollMonthInput.value=currentMonthISO();
+payrollMonthInput.addEventListener("change",renderPayroll);
+async function renderPayroll(){
+ const host=$("#payrollSummary");if(!host||!currentProfile||currentProfile.role!=="manager")return;
+ const month=payrollMonthInput.value||currentMonthISO();host.innerHTML='<p class="muted">Obliczanie wynagrodzeń...</p>';
+ try{
+  const [year,mon]=month.split("-").map(Number),lastDay=new Date(year,mon,0).getDate(),from=`${month}-01`,to=dateFromMonthDay(month,lastDay);
+  const [peopleResult,managerResult,shiftResult,rateResult]=await Promise.all([
+   supabase.from("sm_profiles").select("id,display_name,color").eq("role","employee").order("display_name"),
+   supabase.from("sm_profiles").select("id,display_name,color").eq("id",currentProfile.id).maybeSingle(),
+   supabase.from("sm_shifts").select("id,planned_employee_id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,planned_employee_name_snapshot,task_name").gte("planned_date",from).lte("planned_date",to),
+   supabase.from("sm_current_rates").select("id,regular_rate,special_rate").eq("id",true).maybeSingle()
+  ]);
+  if(peopleResult.error)throw peopleResult.error;if(managerResult.error)throw managerResult.error;if(shiftResult.error)throw shiftResult.error;if(rateResult.error)throw rateResult.error;
+  currentPayrollRates=rateResult.data||null;
+  const people=[...(peopleResult.data||[])];
+  if(managerResult.data)people.push({...managerResult.data,isManager:true});
+  const rows=new Map(people.map(p=>[p.id,{person:p,regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,days:[]} ]));
+  const missingRates=[];
+  for(const shift of shiftResult.data||[]){
+   if(shift.time_to_be_determined||!shift.planned_start_at||!shift.planned_end_at)continue;
+   const minutes=minutesBetween(shift.planned_start_at,shift.planned_end_at);if(minutes<=0)continue;
+   let row=rows.get(shift.planned_employee_id);
+   if(!row&&shift.planned_employee_name_snapshot){
+    const key=`deleted:${shift.planned_employee_name_snapshot}`;
+    if(!rows.has(key))rows.set(key,{person:{display_name:shift.planned_employee_name_snapshot},regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,days:[]});
+    row=rows.get(key);
+   }
+   if(!row)continue;
+   if(!currentPayrollRates){missingRates.push(shift.planned_date);continue;}
+   const special=isSpecialPayDay(shift.planned_date),rate=special?Number(currentPayrollRates.special_rate):Number(currentPayrollRates.regular_rate);
+   if(special){row.specialMinutes+=minutes;row.specialPay+=minutes/60*rate;}else{row.regularMinutes+=minutes;row.regularPay+=minutes/60*rate;}
+   row.days.push({date:shift.planned_date,minutes,special,rate});
+  }
+  const activeRows=[...rows.values()].filter(r=>r.regularMinutes||r.specialMinutes);
+  const employeeRows=activeRows.filter(r=>!r.person.isManager);
+  const managerRows=activeRows.filter(r=>r.person.isManager);
+
+  // Zmiany bez ustalonych godzin – informacja dodatkowa, poza wyliczeniem wypłat.
+  const tbdShifts=(shiftResult.data||[]).filter(shift=>shift.time_to_be_determined===true);
+  const tbdGroups=new Map();
+  for(const shift of tbdShifts){
+   const person=people.find(p=>p.id===shift.planned_employee_id);
+   let personName=person?.display_name||shift.planned_employee_name_snapshot||"Nieznany pracownik";
+   if(person?.isManager||personName==="Kierownik")personName="Zosia";
+   const key=`${shift.planned_date}|${personName}`;
+   if(!tbdGroups.has(key))tbdGroups.set(key,{date:shift.planned_date,personName,tasks:[]});
+   if(shift.task_name)tbdGroups.get(key).tasks.push(shift.task_name);
+  }
+  let html="";
+  if(tbdShifts.length){
+   const countLabel=tbdShifts.length===1?"zmiana":(tbdShifts.length>=2&&tbdShifts.length<=4)?"zmiany":"zmian";
+   html+=`<div class="payroll-tbd-alert">
+    <h3>⚠ ZMIANY BEZ USTALONYCH GODZIN</h3>
+    <p style="margin:0 0 9px;color:#9a3412;font-size:13px;font-weight:650">Te zmiany wymagają uzupełnienia godzin i nie są jeszcze wliczane do wynagrodzeń.</p>
+    <span class="payroll-tbd-badge">⚠ ${tbdShifts.length} ${countLabel} do rozliczenia</span>
+    <div style="margin-top:3px">
+     ${[...tbdGroups.values()].map(item=>`<div class="payroll-tbd-row">
+      <strong>${escapeHTML(item.personName)}</strong>
+      <div class="muted">${escapeHTML(formatDatePL(item.date))}</div>
+      ${item.tasks.length?`<div class="muted">${item.tasks.map(task=>escapeHTML(task)).join(", ")}</div>`:""}
+     </div>`).join("")}
+    </div>
+   </div>`;
+  }
+  if(!currentPayrollRates&&activeRows.length===0)html+='<p class="schedule-message">Nie zapisano jeszcze stawek godzinowych. Wpisz je poniżej, aby obliczyć wynagrodzenia.</p>';
+  if(missingRates.length)html+='<p class="schedule-message">Nie udało się obliczyć części zmian — sprawdź, czy zapisano aktualne stawki.</p>';
+  if(!activeRows.length)html+='<div class="schedule-empty">Brak zmian z ustalonymi godzinami w tym miesiącu.</div>';
+  else{
+   html+='<div style="overflow-x:auto"><table class="payroll-table"><thead><tr><th>Pracownik</th><th>Godziny</th><th>Wynagrodzenie netto</th></tr></thead><tbody>';
+   for(const row of activeRows){const mins=row.regularMinutes+row.specialMinutes,pay=row.regularPay+row.specialPay;html+=`<tr><td><strong>${escapeHTML(row.person.isManager?"Zosia":row.person.display_name)}</strong><br><span class="muted">Zwykłe: ${durationLabel(row.regularMinutes)}<br>Niedziele/święta: ${durationLabel(row.specialMinutes)}</span></td><td>${durationLabel(mins)}</td><td><strong>${moneyPL(pay)}</strong></td></tr>`;}
+   html+='</tbody></table></div>';
+  }
+  const allTotal=activeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0);
+  const withoutManager=employeeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0);
+  if(activeRows.length){
+   html+=`<div class="payroll-total-highlight"><div style="font-size:13px;font-weight:750;color:#00552A;margin-bottom:5px">ŁĄCZNA WYPŁATA PRACOWNIKÓW (BEZ ZOSI)</div><strong>${moneyPL(withoutManager)}</strong></div>`;
+   html+=`<div class="payroll-total-secondary"><span>Wszyscy, razem z Zosią</span><strong>${moneyPL(allTotal)}</strong></div>`;
+  }
+  host.innerHTML=html;
+ }catch(error){console.error("Payroll calculation error:",error);host.innerHTML=`<p class="schedule-message">Nie udało się obliczyć wynagrodzeń: ${escapeHTML(error.message||"błąd")}</p>`;}
+}
+
+/* NAWIGACJA ZAKŁADEK */
+document.addEventListener("click",event=>{
+ const tab=event.target.closest("[data-workspace-target]");
+ if(!tab)return;
+ const dashboard=tab.closest(".dashboard-content");
+ if(!dashboard)return;
+ const target=tab.dataset.workspaceTarget;
+ dashboard.querySelectorAll("[data-workspace-target]").forEach(button=>{
+  const active=button===tab;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false");
+ });
+ dashboard.querySelectorAll("[data-workspace-panel]").forEach(panel=>panel.classList.toggle("active",panel.dataset.workspacePanel===target));
+});
+
+/* TRYB PEŁNOEKRANOWY – ukrywa pasek przewijania, ale nie blokuje przewijania treści. */
+const fullscreenBtn=document.getElementById("fullscreenBtn");
+function syncFullscreenState(){
+ const active=!!document.fullscreenElement;
+ document.documentElement.classList.toggle("app-fullscreen",active);
+ if(fullscreenBtn){
+  fullscreenBtn.textContent=active?"⤢ Wyjdź z pełnego ekranu":"⛶ Pełny ekran";
+  fullscreenBtn.setAttribute("aria-label",active?"Wyjdź z trybu pełnoekranowego":"Włącz tryb pełnoekranowy");
+  fullscreenBtn.title=active?"Wyjdź z pełnego ekranu":"Włącz pełny ekran i ukryj pasek przewijania";
+ }
+}
+if(fullscreenBtn){
+ fullscreenBtn.addEventListener("click",async()=>{
+  try{
+   if(document.fullscreenElement){await document.exitFullscreen();}
+   else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}
+   else{fullscreenBtn.title="Ta przeglądarka nie obsługuje trybu pełnoekranowego.";}
+  }catch(error){console.warn("Nie udało się przełączyć trybu pełnoekranowego:",error);}
+ });
+ document.addEventListener("fullscreenchange",syncFullscreenState);
+ syncFullscreenState();
+}
+
+/* PRZYWRACANIE SESJI */
+async function restoreSession(){
+ try{
+  const {data,error}=await supabase.auth.getSession();
+  if(error)throw error;
+  if(!data.session){showLogin();return;}
+  const profile=await getProfile(data.session.user.id);
+  showDashboard(profile);
+ }catch(error){
+  console.error("Session restore error:",error);
+  await supabase.auth.signOut();
+  showLogin();
+ }
+}
+restoreSession();
+</script>
+<script>
+// Script for the starter page. It does nothing if the button isn't there.
+const button = document.getElementById('greet');
+const message = document.getElementById('message');
+let clicks = 0;
+
+if (button && message) {
+  button.addEventListener('click', () => {
+    clicks += 1;
+    message.textContent = `Hello! You clicked ${clicks} time${clicks === 1 ? '' : 's'}.`;
+    console.log('Button clicked', clicks);
+  });
+}
+
+</script>
+
+<style id="outer-background-white-only">
+/* Białe pozostaje wyłącznie najciemniejsze tło poza aplikacją. */
+html, body { background: #ffffff !important; }
+body { background: #ffffff !important; }
+/* Przywrócenie wcześniejszej zieleni wewnątrz aplikacji — nadpisuje wcześniejszy wariant całkowicie biały. */
+.app-shell { background: linear-gradient(180deg,#0d6240 0%,#0b5637 100%) !important; box-shadow: 0 0 42px rgba(0,0,0,.16) !important; }
+main { background: transparent !important; }
+.dashboard-content { background: #14583d !important; border: 1px solid rgba(190,224,193,.22) !important; }
+</style>
+
+
+<style id="final-dark-green-background">
+html, body {
+  background: #073b27 !important;
+  background-image: radial-gradient(ellipse at 50% 0%, #0b5637 0%, #073b27 58%, #052d20 100%) !important;
+}
+body { color: #eaf5ed !important; }
+.app-shell {
+  background: linear-gradient(180deg, #0d6240 0%, #0b5637 100%) !important;
+  box-shadow: 0 0 42px rgba(0,0,0,.20) !important;
+}
+main { background: transparent !important; }
+.dashboard-content {
+  background: #14583d !important;
+  border: 1px solid rgba(190,224,193,.22) !important;
+}
+footer { color: #d7eadc !important; }
+</style>
+\n
+<style id="readable-contrast-pass">
+/* Czytelność tekstów na jasnych kartach i tabelach */
+body { color:#20382b !important; }
+label, .info-card h3, .section-heading h3, .employee-item strong,
+.manager-card strong, .manager-upcoming-item strong,
+.schedule-week-label, .schedule-table td, .schedule-table td strong,
+.schedule-cell-time, .schedule-cell-task, .schedule-cell-meta,
+.schedule-task-name, .request-person, .request-detail-value,
+.payroll-table td, .payroll-total-secondary, .dashboard-intro h3 {
+  color:#20382b !important;
+}
+.info-card p, .section-heading p, .muted, .employee-item small,
+.manager-card div span, .manager-home-caption,
+.manager-upcoming-item small, .schedule-shift-main small,
+.schedule-cell-meta, .request-detail-title, .request-detail-label,
+.request-kind, .dashboard-intro p {
+  color:#496655 !important;
+}
+.schedule-table th { color:#20382b !important; }
+.schedule-table td:first-child {
+  color:#20382b !important;
+  background:#f3faf6 !important;
+  font-weight:800 !important;
+}
+.schedule-table td:first-child * { color:#20382b !important; }
+.schedule-table .schedule-cell-time,
+.schedule-table .schedule-cell-task,
+.schedule-table .schedule-cell-meta { color:#294b37 !important; }
+.schedule-cell-empty { color:#668171 !important; }
+.schedule-cell-add-hint { color:#006b31 !important; }
+.schedule-shift-main strong { color:#20382b !important; }
+.schedule-shift.my-shift .schedule-shift-main strong { color:#006b31 !important; }
+.payroll-table th { color:#496655 !important; }
+.payroll-total-highlight strong { color:#00552a !important; }
+.request-detail { color:#20382b !important; }
+.request-detail * { text-shadow:none !important; }
+.request-detail-value { color:#00552a !important; }
+.workspace-tab { color:#294b37 !important; }
+.workspace-tab.active { color:#fff !important; }
+/* Elementy leżące bezpośrednio na ciemnozielonym tle */
+.dashboard-content > h2, .dashboard-content > .dashboard-intro,
+.dashboard-content > .dashboard-intro p { color:#f1f8f2 !important; }
+.dashboard-content > h2 { text-shadow:0 1px 2px rgba(0,0,0,.2); }
+.message { color:#b91c1c !important; }
+.message.success { color:#166534 !important; }
+</style>
+\n
+<style id="team-and-manager-shift-visibility">
+/* Panel zespołu: nagłówki i opisy na zielonym tle */
+.workspace-panel[data-workspace-panel="manager-team"] > .section-heading h3,
+.workspace-panel[data-workspace-panel="manager-team"] > .section-heading p,
+.workspace-panel[data-workspace-panel="manager-team"] > section > h3,
+.workspace-panel[data-workspace-panel="manager-team"] #employeeList section > h3 {
+  color:#f3fff6 !important;
+  text-shadow:0 1px 2px rgba(0,35,18,.28);
+}
+.workspace-panel[data-workspace-panel="manager-team"] > .section-heading p { color:#d5f0df !important; }
+.workspace-panel[data-workspace-panel="manager-team"] .employee-item strong { color:#173b28 !important; }
+.workspace-panel[data-workspace-panel="manager-team"] .employee-item small { color:#466b55 !important; }
+.workspace-panel[data-workspace-panel="manager-team"] .muted { color:#e0f3e6 !important; }
+/* Wyróżnienie zmian Zosi w podsumowaniu startowym */
+.manager-upcoming-item-mine {
+  margin:0 -7px; padding:10px 8px !important;
+  border:1px solid #b8df91 !important; border-radius:10px;
+  background:#edf8dc;
+}
+.manager-upcoming-item-mine > div > strong,
+.manager-upcoming-item-mine > strong { color:#075b30 !important; font-weight:800; }
+.manager-upcoming-item-mine small { color:#47734d !important; }
+</style>
+\n
+<style id="panel-zosi-heading-contrast">
+/* Ciemniejszy napis na jasnozielonym znaczniku „Panel Zosi” */
+#managerDashboard > h2 {
+  color: #075b30 !important;
+  text-shadow: none !important;
+}
+</style>
+
+
+<style id="restore-task-name-brown">
+/* Przywrócenie brązowego koloru nazw zadań dla zmian bez ustalonych godzin */
+.schedule-table .schedule-cell-task { color:#92400e !important; }
+</style>
+
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(err => {
+      console.warn("Nie udało się uruchomić trybu PWA:", err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
