@@ -1973,5 +1973,17 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 </script>
 
-</body>
+
+<style id="employee-panel-heading-and-mobile-fullscreen">
+/* Ciemniejszy napis „Panel pracownika” na jasnozielonym znaczniku. */
+#employeeDashboard > h2 {
+  color: #075b30 !important;
+  text-shadow: none !important;
+}
+/* Na telefonach przycisk pełnego ekranu jest zbędny — PWA działa już w trybie aplikacji. */
+@media (max-width: 600px) {
+  #fullscreenBtn { display: none !important; }
+}
+</style>
+\n</body>
 </html>
