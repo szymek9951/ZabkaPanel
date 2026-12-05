@@ -611,8 +611,49 @@ async function loadManagerHomeStats(){
  }catch(error){console.error("Manager home summary error:",error);host.innerHTML='<p class="schedule-message">Nie udało się wczytać podsumowania. Pozostałe zakładki działają normalnie.</p>';}
 }
 
+/* AKTUALIZACJE W CZASIE RZECZYWISTYM
+   Wymaga włączenia tabel sm_requests i sm_shifts w Supabase Realtime publication.
+*/
+let realtimeChannel=null;
+let realtimeRefreshTimer=null;
+function startRealtimeSync(profile){
+ if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
+ if(realtimeRefreshTimer){clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=null;}
+ const scheduleRefresh=()=>{
+  if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);
+  realtimeRefreshTimer=setTimeout(async()=>{
+   if(!currentProfile)return;
+   try{
+    if(currentProfile.role==="manager"){
+     await Promise.all([loadRequests(true),loadManagerHomeStats()]);
+     await loadSchedule(true);
+     await renderPayroll();
+    }else{
+     await loadSchedule(false);
+    }
+   }catch(error){console.error("Realtime refresh error:",error);}
+  },350);
+ };
+ realtimeChannel=supabase.channel("zabkapanel-live-"+profile.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"sm_requests"},payload=>{
+   if(currentProfile?.role==="manager" ||
+      payload.new?.employee_id===currentProfile?.id ||
+      payload.old?.employee_id===currentProfile?.id) scheduleRefresh();
+  })
+  .on("postgres_changes",{event:"*",schema:"public",table:"sm_shifts"},payload=>{
+   if(currentProfile?.role==="manager" ||
+      payload.new?.planned_employee_id===currentProfile?.id ||
+      payload.old?.planned_employee_id===currentProfile?.id) scheduleRefresh();
+  })
+  .subscribe(status=>{
+   if(status==="CHANNEL_ERROR" || status==="TIMED_OUT")
+    console.warn("Supabase Realtime status:",status);
+  });
+}
+
 function showDashboard(profile){
  currentProfile=profile;
+ startRealtimeSync(profile);
  loginView.classList.add("hidden");
  dashboardView.classList.remove("hidden");
  logoutBtn.classList.remove("hidden");
@@ -734,6 +775,8 @@ managerLoginForm.addEventListener("submit",async event=>{
 logoutBtn.addEventListener("click",async()=>{
  const {error}=await supabase.auth.signOut();
  if(error){console.error("Logout error:",error);alert("Nie udało się wylogować. Spróbuj ponownie.");return;}
+ if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
+ if(realtimeRefreshTimer){clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=null;}
  currentProfile=null;closeEmployeeEditor();showLogin();
 });
 
