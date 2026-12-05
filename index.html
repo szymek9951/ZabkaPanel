@@ -369,6 +369,11 @@ body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="application-name" content="ŻabkaPanel">
 
+<style id="push-notifications-ui">
+.push-notification-btn{border:1px solid rgba(255,255,255,.35);background:#d9eb9a;color:#164b2d;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;margin-left:auto;margin-right:8px;white-space:nowrap}
+.push-notification-btn:disabled{opacity:.7;cursor:wait}
+@media(max-width:600px){.push-notification-btn{padding:8px 9px;font-size:11px;margin-right:6px}.brand{min-width:0}.brand h1{font-size:17px}}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -572,6 +577,65 @@ const employeeEditMessage=$("#employeeEditMessage");
 
 let currentProfile=null,selectedEmployee=null;
 
+/* POWIADOMIENIA PUSH – subskrypcja jest dostępna wyłącznie na telefonach. */
+const VAPID_PUBLIC_KEY="BI7T9VQ_2XT_MbXDVekiMThzYVkfzCo9HWzhgJi-eR5Fagzni_XMtzQNEneo6qWsDS9_cs-NDoY43ftXd-DOSUo";
+const pushNotificationBtn=document.getElementById("pushNotificationBtn");
+const isPhoneDevice=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function urlBase64ToUint8Array(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);const output=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+ return output;
+}
+function syncPushButton(){
+ if(!pushNotificationBtn)return;
+ const supported=isPhoneDevice()&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+ pushNotificationBtn.classList.toggle("hidden",!supported||!currentProfile);
+ if(supported&&currentProfile){
+  pushNotificationBtn.textContent=Notification.permission==="granted"?"🔔 Powiadomienia włączone":"🔔 Włącz powiadomienia";
+  pushNotificationBtn.disabled=Notification.permission==="denied";
+  if(Notification.permission==="denied")pushNotificationBtn.title="Zmień uprawnienie powiadomień w ustawieniach przeglądarki telefonu.";
+ }
+}
+async function enablePushNotifications(){
+ if(!currentProfile||!isPhoneDevice())return;
+ const original=pushNotificationBtn.textContent;pushNotificationBtn.disabled=true;pushNotificationBtn.textContent="Włączanie...";
+ try{
+  const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Nie przyznano zgody na powiadomienia. Możesz ją zmienić w ustawieniach przeglądarki telefonu.");
+  const registration=await navigator.serviceWorker.register("./service-worker.js");
+  const ready=await navigator.serviceWorker.ready;
+  let subscription=await ready.pushManager.getSubscription();
+  if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+  const json=subscription.toJSON();
+  const row={user_id:currentProfile.id,endpoint:subscription.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,user_agent:navigator.userAgent,is_active:true,updated_at:new Date().toISOString()};
+  if(!row.p256dh||!row.auth)throw new Error("Przeglądarka nie zwróciła danych subskrypcji.");
+  const {data:existing,error:lookupError}=await supabase.from("sm_push_subscriptions").select("id").eq("user_id",currentProfile.id).eq("endpoint",row.endpoint).maybeSingle();
+  if(lookupError)throw lookupError;
+  const result=existing
+   ?await supabase.from("sm_push_subscriptions").update(row).eq("id",existing.id)
+   :await supabase.from("sm_push_subscriptions").insert(row);
+  if(result.error)throw result.error;
+  pushNotificationBtn.textContent="✓ Powiadomienia włączone";
+  pushNotificationBtn.title="Powiadomienia ŻabkaPanel są włączone na tym telefonie.";
+ }catch(error){
+  console.error("Push subscription error:",error);
+  alert(error.message||"Nie udało się włączyć powiadomień.");
+  pushNotificationBtn.textContent=original;
+ }finally{syncPushButton();}
+}
+if(pushNotificationBtn)pushNotificationBtn.addEventListener("click",enablePushNotifications);
+async function sendPushEvent(body){
+ try{
+  const {data,error}=await supabase.functions.invoke("sm-send-push-notification",{body});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  return data;
+ }catch(error){console.warn("Nie udało się wysłać powiadomienia push:",error);return null;}
+}
+
+
 function showMessage(element,message,success=false){
  element.textContent=message;
  element.classList.toggle("success",success);
@@ -653,6 +717,7 @@ function startRealtimeSync(profile){
 
 function showDashboard(profile){
  currentProfile=profile;
+ syncPushButton();
  startRealtimeSync(profile);
  loginView.classList.add("hidden");
  dashboardView.classList.remove("hidden");
@@ -777,7 +842,7 @@ logoutBtn.addEventListener("click",async()=>{
  if(error){console.error("Logout error:",error);alert("Nie udało się wylogować. Spróbuj ponownie.");return;}
  if(realtimeChannel){supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
  if(realtimeRefreshTimer){clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=null;}
- currentProfile=null;closeEmployeeEditor();showLogin();
+ currentProfile=null;syncPushButton();closeEmployeeEditor();showLogin();
 });
 
 /* EDYTOR PRACOWNIKA */
@@ -1413,6 +1478,7 @@ async function saveShift(event){
    :await supabase.from("sm_shifts").insert(payload);
 
   if(result.error)throw result.error;
+  if(editingShiftId)await sendPushEvent({event:"shift_changed",shift_id:editingShiftId});
 
   const {error:periodUpdateError}=await supabase.from("sm_schedule_periods")
    .update({updated_at:new Date().toISOString()})
@@ -1461,6 +1527,7 @@ async function publishSchedule(){
    .update({status:"published",published_at:new Date().toISOString(),updated_at:new Date().toISOString()})
    .eq("id",schedulePeriod.id);
   if(error)throw error;
+  await sendPushEvent({event:"schedule_published",period_id:schedulePeriod.id});
   await loadSchedule(true);
  }catch(error){
   alert(error.message||"Nie udało się opublikować grafiku.");
@@ -1614,7 +1681,8 @@ async function submitEmployeeRequest(event){
  }
  const button=event.submitter;setLoading(button,true,"Wyślij prośbę");showMessage($("#employeeRequestMessage"),"");
  try{
-  const {error}=await supabase.from("sm_requests").insert({employee_id:currentProfile.id,request_type:type,payload});if(error)throw error;
+  const {data:createdRequest,error}=await supabase.from("sm_requests").insert({employee_id:currentProfile.id,request_type:type,payload}).select("id").single();if(error)throw error;
+  await sendPushEvent({event:"request_created",request_id:createdRequest.id});
   $("#employeeRequestForm").reset();refreshRequestFields();showMessage($("#employeeRequestMessage"),"Prośba została wysłana do Zosi.",true);
   window.setTimeout(()=>{const msg=$("#employeeRequestMessage");if(msg.textContent==="Prośba została wysłana do Zosi.")showMessage(msg,"");},3000);
  }catch(error){showMessage($("#employeeRequestMessage"),error.message||"Nie udało się wysłać prośby.");}
@@ -1696,7 +1764,7 @@ async function loadRequests(isManager){
    if(r.manager_note){const note=document.createElement("div");note.className="request-manager-note";note.textContent=`Odpowiedź Zosi: ${r.manager_note}`;card.appendChild(note);}
    const actions=document.createElement("div");actions.className="request-actions";
    if(r.status==="pending"){
-    for(const decision of ["approved","rejected"]){const b=document.createElement("button");b.className="employee-action-btn";b.textContent=decision==="approved"?"✓ Zatwierdź":"✕ Odrzuć";b.addEventListener("click",async()=>{b.disabled=true;try{const {error}=await supabase.rpc("sm_review_request",{p_request_id:r.id,p_decision:decision,p_manager_note:null});if(error)throw error;await loadRequests(true);await loadSchedule(true);if(decision==="approved")await renderPayroll();}catch(e){alert(e.message||"Nie udało się rozpatrzyć prośby.");b.disabled=false;}});actions.appendChild(b);}
+    for(const decision of ["approved","rejected"]){const b=document.createElement("button");b.className="employee-action-btn";b.textContent=decision==="approved"?"✓ Zatwierdź":"✕ Odrzuć";b.addEventListener("click",async()=>{b.disabled=true;try{const {error}=await supabase.rpc("sm_review_request",{p_request_id:r.id,p_decision:decision,p_manager_note:null});if(error)throw error;await sendPushEvent({event:"request_reviewed",request_id:r.id});await loadRequests(true);await loadSchedule(true);if(decision==="approved")await renderPayroll();}catch(e){alert(e.message||"Nie udało się rozpatrzyć prośby.");b.disabled=false;}});actions.appendChild(b);}
    }else{
     const del=document.createElement("button");del.className="request-delete-btn";del.textContent="Usuń prośbę";del.addEventListener("click",async()=>{if(!confirm("Usunąć to rozpatrzone zgłoszenie? Tej operacji nie można cofnąć."))return;del.disabled=true;try{const {error}=await supabase.from("sm_requests").delete().eq("id",r.id);if(error)throw error;await loadRequests(true);}catch(e){alert(e.message||"Nie udało się usunąć zgłoszenia.");del.disabled=false;}});actions.appendChild(del);
    }
@@ -1712,7 +1780,7 @@ async function loadUnfilledShifts(requests){
  const {data,error}=await supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id").in("id",ids);if(error)throw error;
  const empty=(data||[]).filter(s=>!s.planned_employee_id);if(!empty.length){host.innerHTML='<p class="muted">Wszystkie zwolnione zmiany mają już przypisanych pracowników.</p>';return;}
  const people=schedulePeople.filter(p=>p.role==="employee");host.replaceChildren();
- empty.forEach(shift=>{const row=document.createElement("div");row.className="employee-item";row.style.display="block";const label=document.createElement("strong");const hours=shift.time_to_be_determined?shift.task_name||"Godziny do ustalenia":`${new Date(shift.planned_start_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${new Date(shift.planned_end_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;label.textContent=`${formatDatePL(shift.planned_date)} · ${hours}`;const select=document.createElement("select");select.style.marginTop="9px";select.innerHTML='<option value="">Wybierz pracownika...</option>'+people.map(p=>`<option value="${p.id}">${escapeHTML(p.display_name)}</option>`).join("");const b=document.createElement("button");b.className="employee-action-btn";b.style.marginTop="9px";b.textContent="Przypisz pracownika";b.addEventListener("click",async()=>{if(!select.value)return alert("Wybierz pracownika.");b.disabled=true;try{const {error}=await supabase.from("sm_shifts").update({planned_employee_id:select.value,updated_at:new Date().toISOString()}).eq("id",shift.id);if(error)throw error;await loadSchedule(true);await loadRequests(true);await renderPayroll();}catch(e){alert(e.message||"Nie udało się przypisać pracownika.");b.disabled=false;}});row.append(label,select,b);host.appendChild(row);});
+ empty.forEach(shift=>{const row=document.createElement("div");row.className="employee-item";row.style.display="block";const label=document.createElement("strong");const hours=shift.time_to_be_determined?shift.task_name||"Godziny do ustalenia":`${new Date(shift.planned_start_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${new Date(shift.planned_end_at).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;label.textContent=`${formatDatePL(shift.planned_date)} · ${hours}`;const select=document.createElement("select");select.style.marginTop="9px";select.innerHTML='<option value="">Wybierz pracownika...</option>'+people.map(p=>`<option value="${p.id}">${escapeHTML(p.display_name)}</option>`).join("");const b=document.createElement("button");b.className="employee-action-btn";b.style.marginTop="9px";b.textContent="Przypisz pracownika";b.addEventListener("click",async()=>{if(!select.value)return alert("Wybierz pracownika.");b.disabled=true;try{const {error}=await supabase.from("sm_shifts").update({planned_employee_id:select.value,updated_at:new Date().toISOString()}).eq("id",shift.id);if(error)throw error;await sendPushEvent({event:"shift_changed",shift_id:shift.id});await loadSchedule(true);await loadRequests(true);await renderPayroll();}catch(e){alert(e.message||"Nie udało się przypisać pracownika.");b.disabled=false;}});row.append(label,select,b);host.appendChild(row);});
 }
 
 /* MIESIĘCZNE ROZLICZENIA I AKTUALNE STAWKI */
