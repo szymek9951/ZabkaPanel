@@ -1,11 +1,15 @@
-# ŻabkaPanel – aktualizacja pełnego ekranu na komputerze
+# ŻabkaPanel – PWA
 
-Wgraj zawartość tego ZIP-a do głównego katalogu repozytorium GitHub Pages, zastępując poprzednie pliki (w tym `index.html`, `manifest.webmanifest`, `service-worker.js` oraz katalog `icons`).
+Kompletny pakiet do publikacji przez GitHub Pages.
 
-## Pełny ekran
-- Aplikacja nadal uruchamia się jako osobne okno PWA (`standalone`).
-- Na komputerze pojawia się krótka podpowiedź: użyj F11 albo przycisku „Pełny ekran”.
-- Po skutecznym użyciu przycisku aplikacja zapamiętuje preferencję i przy kolejnym uruchomieniu próbuje ponownie włączyć fullscreen.
-- Chrome może zablokować automatyczne wejście w fullscreen bez kliknięcia/klawisza. W takim przypadku użyj F11 lub przycisku w aplikacji.
+## Pliki
+- `index.html` – aktualna aplikacja z poprawką pola „Miesiąc rozliczeniowy” na telefonach.
+- `manifest.webmanifest` – ustawienia instalacji PWA.
+- `service-worker.js` – cache aplikacji.
+- `icons/` – ikona ŻabkaPanel w wymaganych rozmiarach.
 
-Pozostałe pliki i ikony PWA pozostają w pakiecie. Po wdrożeniu zamknij i ponownie uruchom zainstalowaną aplikację; jeśli stara wersja się utrzymuje, odśwież stronę lub uruchom aplikację ponownie, aby Service Worker pobrał nową wersję.
+## Aktualizacja repozytorium
+Wgraj zawartość tego folderu do głównego katalogu repozytorium GitHub, zastępując istniejące pliki. Zachowaj strukturę folderów, szczególnie `icons/`. Następnie kliknij Commit changes. GitHub Pages opublikuje aktualizację automatycznie.
+
+## Instalacja i działanie
+Aplikacja wymaga HTTPS do instalacji PWA. GitHub Pages zapewnia HTTPS. Interfejs może być zapisany w pamięci podręcznej; logowanie i dane z Supabase wymagają internetu.
