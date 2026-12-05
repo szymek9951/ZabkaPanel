@@ -2028,5 +2028,30 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   #fullscreenBtn { display: none !important; }
 }
 </style>
+
+<style id="mobile-payroll-month-fit">
+/* Dopasowanie natywnego pola miesiąca do szerokości karty na telefonach */
+#payrollCard,
+#payrollCard * {
+  min-width: 0;
+}
+#payrollMonth {
+  display: block;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+@media (max-width: 600px) {
+  #payrollCard { overflow: hidden; }
+  #payrollMonth {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 11px 8px !important;
+    font-size: 16px !important;
+  }
+}
+</style>
+
 </body>
 </html>
