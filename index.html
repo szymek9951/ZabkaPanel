@@ -1517,10 +1517,16 @@ async function saveShift(event){
  try{
   const result=editingShiftId
    ?await supabase.from("sm_shifts").update(payload).eq("id",editingShiftId)
-   :await supabase.from("sm_shifts").insert(payload);
+   :await supabase.from("sm_shifts").insert(payload).select("id").single();
 
   if(result.error)throw result.error;
-  if(editingShiftId)await sendPushEvent({event:"shift_changed",shift_id:editingShiftId});
+  if(schedulePeriod.status==="published"){
+   if(editingShiftId){
+    await sendPushEvent({event:"shift_changed",shift_id:editingShiftId});
+   }else if(result.data?.id){
+    await sendPushEvent({event:"shift_added",shift_id:result.data.id});
+   }
+  }
 
   const {error:periodUpdateError}=await supabase.from("sm_schedule_periods")
    .update({updated_at:new Date().toISOString()})
@@ -1548,6 +1554,15 @@ async function deleteShift(id){
  try{
   const {error}=await supabase.from("sm_shifts").delete().eq("id",id);
   if(error)throw error;
+  if(schedulePeriod?.status==="published"&&shift.planned_employee_id){
+   await sendPushEvent({
+    event:"shift_removed",
+    shift_id:id,
+    period_id:shift.schedule_period_id||schedulePeriod.id,
+    employee_id:shift.planned_employee_id,
+    planned_date:shift.planned_date
+   });
+  }
   const {error:periodError}=await supabase.from("sm_schedule_periods")
    .update({updated_at:new Date().toISOString()})
    .eq("id",schedulePeriod.id);
