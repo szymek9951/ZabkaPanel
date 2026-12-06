@@ -592,10 +592,18 @@ function urlBase64ToUint8Array(value){
  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
  return output;
 }
-async function getPushEndpointOwner(endpoint){
+async function isPushEndpointLocked(endpoint){
+ const {data,error}=await supabase.rpc("is_push_endpoint_active_for_another_user",{
+  p_endpoint:endpoint
+ });
+ if(error)throw error;
+ return data===true;
+}
+async function getOwnPushEndpoint(endpoint){
  const {data,error}=await supabase.from("sm_push_subscriptions")
-  .select("id,user_id,is_active")
+  .select("id,is_active")
   .eq("endpoint",endpoint)
+  .eq("user_id",currentProfile.id)
   .maybeSingle();
  if(error)throw error;
  return data||null;
@@ -610,9 +618,9 @@ async function syncPushButton(){
  try{
   const ready=await navigator.serviceWorker.ready;
   const subscription=await ready.pushManager.getSubscription();
-  const owner=subscription?await getPushEndpointOwner(subscription.endpoint):null;
-  locked=Boolean(owner?.is_active&&owner.user_id!==currentProfile.id);
-  const enabled=Notification.permission==="granted"&&!!subscription&&!locked;
+  locked=subscription?await isPushEndpointLocked(subscription.endpoint):false;
+  const own=subscription&&!locked?await getOwnPushEndpoint(subscription.endpoint):null;
+  const enabled=Notification.permission==="granted"&&!!subscription&&!!own?.is_active&&!locked;
   pushNotificationBtn.dataset.state=locked?"locked":(enabled?"enabled":"disabled");
   pushNotificationBtn.textContent=locked?"🔒":(enabled?"🔔":"🔕");
   pushNotificationBtn.setAttribute("aria-label",locked?"Powiadomienia przypisane do innego konta":(enabled?"Wyłącz powiadomienia":"Włącz powiadomienia"));
@@ -640,12 +648,12 @@ async function enablePushNotifications(){
   const ready=await navigator.serviceWorker.ready;
   let subscription=await ready.pushManager.getSubscription();
   if(subscription){
-   const owner=await getPushEndpointOwner(subscription.endpoint);
-   if(owner?.is_active&&owner.user_id!==currentProfile.id){
+   const locked=await isPushEndpointLocked(subscription.endpoint);
+   if(locked){
     await syncPushButton();
     return;
    }
-   const existing=owner?.user_id===currentProfile.id?owner:null;
+   const existing=await getOwnPushEndpoint(subscription.endpoint);
    if(existing){
     const {error:updateError}=await supabase.from("sm_push_subscriptions").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",existing.id);
     if(updateError)throw updateError;
@@ -670,15 +678,21 @@ async function enablePushNotifications(){
   const row={user_id:currentProfile.id,endpoint:subscription.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,user_agent:navigator.userAgent,is_active:true,updated_at:new Date().toISOString()};
   if(!row.p256dh||!row.auth)throw new Error("Przeglądarka nie zwróciła danych subskrypcji.");
   // Kontrola endpointu przed zapisem: aktywny wpis innego konta blokuje przejęcie urządzenia.
-  const owner=await getPushEndpointOwner(row.endpoint);
-  if(owner?.is_active&&owner.user_id!==currentProfile.id){
+  const locked=await isPushEndpointLocked(row.endpoint);
+  if(locked){
    await subscription.unsubscribe();
    throw new Error("Ten telefon ma już włączone powiadomienia na innym koncie. Wyłącz je na tamtym koncie, aby móc włączyć je tutaj.");
   }
-  const result=owner
-   ?await supabase.from("sm_push_subscriptions").update(row).eq("id",owner.id)
+  const existing=await getOwnPushEndpoint(row.endpoint);
+  const result=existing
+   ?await supabase.from("sm_push_subscriptions").update(row).eq("id",existing.id)
    :await supabase.from("sm_push_subscriptions").insert(row);
-  if(result.error)throw result.error;
+  if(result.error){
+   if(result.error.code==="23505")await subscription.unsubscribe();
+   throw result.error.code==="23505"
+    ?new Error("Ten telefon został właśnie przypisany do innego konta. Nie można włączyć powiadomień tutaj.")
+    :result.error;
+  }
   pushNotificationBtn.dataset.state="enabled";
   pushNotificationBtn.textContent="🔔";
   pushNotificationBtn.setAttribute("aria-label","Wyłącz powiadomienia");
