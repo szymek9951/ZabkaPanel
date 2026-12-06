@@ -1,4 +1,3 @@
-
 const CACHE_NAME = "zabkapanel-pwa-v3";
 const APP_SHELL = [
   "./",
@@ -98,8 +97,18 @@ self.addEventListener("notificationclick", event => {
 
   const targetUrl = new URL(
     event.notification.data?.url || "./",
-    self.location.origin
+    self.registration.scope
   ).href;
+
+  const appScope = new URL(self.registration.scope);
+  const resolvedTarget = new URL(targetUrl);
+
+  if (
+    resolvedTarget.origin !== appScope.origin ||
+    !resolvedTarget.href.startsWith(appScope.href)
+  ) {
+    resolvedTarget.href = appScope.href;
+  }
 
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({
@@ -109,13 +118,13 @@ self.addEventListener("notificationclick", event => {
 
     for (const client of windows) {
       if (
-        client.url.startsWith(self.location.origin) &&
+        client.url.startsWith(appScope.href) &&
         "focus" in client
       ) {
         await client.focus();
 
         if ("navigate" in client) {
-          await client.navigate(targetUrl);
+          await client.navigate(resolvedTarget.href);
         }
 
         return;
@@ -123,7 +132,7 @@ self.addEventListener("notificationclick", event => {
     }
 
     if (self.clients.openWindow) {
-      await self.clients.openWindow(targetUrl);
+      await self.clients.openWindow(resolvedTarget.href);
     }
   })());
 });
