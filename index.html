@@ -592,30 +592,46 @@ function urlBase64ToUint8Array(value){
  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
  return output;
 }
+async function getPushEndpointOwner(endpoint){
+ const {data,error}=await supabase.from("sm_push_subscriptions")
+  .select("id,user_id,is_active")
+  .eq("endpoint",endpoint)
+  .maybeSingle();
+ if(error)throw error;
+ return data||null;
+}
 async function syncPushButton(){
  if(!pushNotificationBtn)return;
  const supported=isPhoneDevice()&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
  pushNotificationBtn.classList.toggle("hidden",!supported||!currentProfile);
  if(!supported||!currentProfile)return;
  pushNotificationBtn.disabled=true;
+ let locked=false;
  try{
   const ready=await navigator.serviceWorker.ready;
   const subscription=await ready.pushManager.getSubscription();
-  const enabled=Notification.permission==="granted"&&!!subscription;
-  pushNotificationBtn.dataset.state=enabled?"enabled":"disabled";
-  pushNotificationBtn.textContent=enabled?"🔔":"🔕";
-  pushNotificationBtn.setAttribute("aria-label",enabled?"Wyłącz powiadomienia":"Włącz powiadomienia");
-  pushNotificationBtn.title=enabled?"Powiadomienia włączone — dotknij, aby wyłączyć":"Powiadomienia wyłączone — dotknij, aby włączyć";
+  const owner=subscription?await getPushEndpointOwner(subscription.endpoint):null;
+  locked=Boolean(owner?.is_active&&owner.user_id!==currentProfile.id);
+  const enabled=Notification.permission==="granted"&&!!subscription&&!locked;
+  pushNotificationBtn.dataset.state=locked?"locked":(enabled?"enabled":"disabled");
+  pushNotificationBtn.textContent=locked?"🔒":(enabled?"🔔":"🔕");
+  pushNotificationBtn.setAttribute("aria-label",locked?"Powiadomienia przypisane do innego konta":(enabled?"Wyłącz powiadomienia":"Włącz powiadomienia"));
+  pushNotificationBtn.title=locked
+   ?"Ten telefon ma już włączone powiadomienia na innym koncie. Wyłącz je na tamtym koncie, aby móc włączyć je tutaj."
+   :(enabled?"Powiadomienia włączone — dotknij, aby wyłączyć":"Powiadomienia wyłączone — dotknij, aby włączyć");
  }catch(error){
-  console.warn("Nie udało się sprawdzić subskrypcji push:",error);
-  pushNotificationBtn.dataset.state="disabled";
-  pushNotificationBtn.textContent="🔕";
-  pushNotificationBtn.setAttribute("aria-label","Włącz powiadomienia");
-  pushNotificationBtn.title="Dotknij, aby włączyć powiadomienia";
- }finally{pushNotificationBtn.disabled=false;}
+  console.warn("Nie udało się sprawdzić właściciela subskrypcji push:",error);
+  locked=true; // Przy błędzie sprawdzania blokujemy włączanie zamiast dopuścić drugie konto.
+  pushNotificationBtn.dataset.state="locked";
+  pushNotificationBtn.textContent="🔒";
+  pushNotificationBtn.setAttribute("aria-label","Nie można zweryfikować przypisania powiadomień");
+  pushNotificationBtn.title="Nie można sprawdzić, do którego konta przypisano ten telefon. Spróbuj ponownie.";
+ }finally{pushNotificationBtn.disabled=locked;}
 }
 async function enablePushNotifications(){
  if(!currentProfile||!isPhoneDevice())return;
+ await syncPushButton();
+ if(pushNotificationBtn.dataset.state==="locked")return;
  pushNotificationBtn.disabled=true;
  const original=pushNotificationBtn.textContent;
  const busyLabel=pushNotificationBtn.getAttribute("aria-label");
@@ -624,9 +640,12 @@ async function enablePushNotifications(){
   const ready=await navigator.serviceWorker.ready;
   let subscription=await ready.pushManager.getSubscription();
   if(subscription){
-   const endpoint=subscription.endpoint;
-   const {data:existing,error:lookupError}=await supabase.from("sm_push_subscriptions").select("id").eq("user_id",currentProfile.id).eq("endpoint",endpoint).maybeSingle();
-   if(lookupError)throw lookupError;
+   const owner=await getPushEndpointOwner(subscription.endpoint);
+   if(owner?.is_active&&owner.user_id!==currentProfile.id){
+    await syncPushButton();
+    return;
+   }
+   const existing=owner?.user_id===currentProfile.id?owner:null;
    if(existing){
     const {error:updateError}=await supabase.from("sm_push_subscriptions").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",existing.id);
     if(updateError)throw updateError;
@@ -644,16 +663,20 @@ async function enablePushNotifications(){
   }
   const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Nie przyznano zgody na powiadomienia. Możesz ją zmienić w ustawieniach telefonu.");
-  const registration=await navigator.serviceWorker.register("./service-worker.js");
+  await navigator.serviceWorker.register("./service-worker.js");
   const activeRegistration=await navigator.serviceWorker.ready;
   subscription=await activeRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
   const json=subscription.toJSON();
   const row={user_id:currentProfile.id,endpoint:subscription.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,user_agent:navigator.userAgent,is_active:true,updated_at:new Date().toISOString()};
   if(!row.p256dh||!row.auth)throw new Error("Przeglądarka nie zwróciła danych subskrypcji.");
-  const {data:existing,error:lookupError}=await supabase.from("sm_push_subscriptions").select("id").eq("user_id",currentProfile.id).eq("endpoint",row.endpoint).maybeSingle();
-  if(lookupError)throw lookupError;
-  const result=existing
-   ?await supabase.from("sm_push_subscriptions").update(row).eq("id",existing.id)
+  // Kontrola endpointu przed zapisem: aktywny wpis innego konta blokuje przejęcie urządzenia.
+  const owner=await getPushEndpointOwner(row.endpoint);
+  if(owner?.is_active&&owner.user_id!==currentProfile.id){
+   await subscription.unsubscribe();
+   throw new Error("Ten telefon ma już włączone powiadomienia na innym koncie. Wyłącz je na tamtym koncie, aby móc włączyć je tutaj.");
+  }
+  const result=owner
+   ?await supabase.from("sm_push_subscriptions").update(row).eq("id",owner.id)
    :await supabase.from("sm_push_subscriptions").insert(row);
   if(result.error)throw result.error;
   pushNotificationBtn.dataset.state="enabled";
@@ -668,6 +691,7 @@ async function enablePushNotifications(){
  }finally{await syncPushButton();}
 }
 if(pushNotificationBtn)pushNotificationBtn.addEventListener("click",enablePushNotifications);
+
 async function sendPushEvent(body){
  try{
   const {data,error}=await supabase.functions.invoke("sm-send-push-notification",{body});
