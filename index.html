@@ -803,9 +803,18 @@ function startRealtimeSync(profile){
       payload.old?.employee_id===currentProfile?.id) scheduleRefresh();
   })
   .on("postgres_changes",{event:"*",schema:"public",table:"sm_shifts"},payload=>{
+   // Przy DELETE Supabase może przekazać w payload.old tylko klucz ID,
+   // bez planned_employee_id. Odświeżamy więc grafik po każdym usunięciu.
+   if(payload.eventType==="DELETE"){
+    scheduleRefresh();
+    return;
+   }
+
    if(currentProfile?.role==="manager" ||
       payload.new?.planned_employee_id===currentProfile?.id ||
-      payload.old?.planned_employee_id===currentProfile?.id) scheduleRefresh();
+      payload.old?.planned_employee_id===currentProfile?.id){
+    scheduleRefresh();
+   }
   })
   .subscribe(status=>{
    if(status==="CHANNEL_ERROR" || status==="TIMED_OUT")
