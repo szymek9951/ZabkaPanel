@@ -150,6 +150,24 @@ footer span{padding:0 5px}
 .schedule-cell-empty{color:#8aab99;font-size:18px}
 .schedule-cell-shift{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;background:#f3faf6;border:1px solid #d7e9de;border-left:3px solid var(--shift-color,#00843D);border-radius:7px;padding:6px 4px;margin:3px 0;text-align:center;overflow:hidden;overflow-wrap:anywhere;word-break:normal}
 .schedule-cell-shift.mine{background:#e8f5ec;border-color:#A5D6B8;border-left-color:#00843D}
+.schedule-notification-highlight{
+ outline:4px solid #f59e0b!important;
+ outline-offset:3px;
+ background:#fff7d6!important;
+ box-shadow:0 0 0 6px rgba(245,158,11,.22),0 0 22px rgba(245,158,11,.55)!important;
+ animation:scheduleNotificationPulse 1.1s ease-in-out 4;
+ position:relative;
+ z-index:1;
+}
+.schedule-notification-cell-highlight{
+ background:#fff7d6!important;
+ box-shadow:inset 0 0 0 4px #f59e0b!important;
+ animation:scheduleNotificationPulse 1.1s ease-in-out 4;
+}
+@keyframes scheduleNotificationPulse{
+ 0%,100%{filter:brightness(1)}
+ 50%{filter:brightness(.88)}
+}
 .schedule-cell-time{display:block;max-width:100%;font-weight:800;color:#1e3a2a;white-space:normal;overflow-wrap:anywhere;word-break:normal;font-size:12px;line-height:1.25;font-variant-numeric:tabular-nums}
 .schedule-cell-task{display:block;max-width:100%;margin:0 0 4px;font-size:12px;line-height:1.2;color:#92400e;font-weight:850;overflow-wrap:anywhere}
 .schedule-cell-meta{display:block;max-width:100%;margin-top:3px;font-size:10px;line-height:1.2;color:#5a7a66;overflow-wrap:anywhere}
@@ -1195,7 +1213,19 @@ addEmployeeForm.addEventListener("submit",async event=>{
 });
 
 /* MODUŁ GRAFIKU TYGODNIOWEGO */
-let scheduleWeekStart=getMondayISO(new Date());
+/* Bezpośrednie przejście z powiadomienia do konkretnej zmiany */
+const notificationUrlParams = new URLSearchParams(window.location.search);
+const notificationShiftLink = {
+ shiftId: notificationUrlParams.get("shift_id"),
+ periodId: notificationUrlParams.get("period_id"),
+ plannedDate: notificationUrlParams.get("planned_date"),
+ employeeId: notificationUrlParams.get("employee_id")
+};
+const validNotificationDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(notificationShiftLink.plannedDate || "");
+let notificationHighlightHandled = false;
+let scheduleWeekStart=validNotificationDate
+ ?getMondayISO(new Date(notificationShiftLink.plannedDate+"T12:00:00"))
+ :getMondayISO(new Date());
 let schedulePeriod=null,scheduleShifts=[],schedulePeople=[],editingShiftId=null;
 let payrollRates=[];
 const payrollMonthInput=$("#payrollMonth");
@@ -1305,12 +1335,45 @@ async function loadSchedule(isManager){
     if(peopleError)throw peopleError;
     schedulePeople=people||[];
    }else schedulePeople=[];
+   if(currentProfile && !schedulePeople.some(person=>person.id===currentProfile.id)){
+    schedulePeople.push({
+     id:currentProfile.id,
+     display_name:currentProfile.display_name,
+     role:currentProfile.role,
+     color:currentProfile.color||"#00843D"
+    });
+   }
   }
   renderSchedule(isManager);
  }catch(error){
   console.error("Schedule load error:",error);
   target.innerHTML=`<p class="schedule-message">Nie udało się załadować grafiku: ${escapeHTML(error.message||"błąd")}</p>`;
  }
+}
+
+/* WYRÓŻNIENIE ZMIANY OTWARTEJ Z POWIADOMIENIA */
+function applyNotificationShiftHighlight(isManager){
+ if(notificationHighlightHandled || !notificationShiftLink.shiftId) return;
+ if(validNotificationDate && scheduleWeekStart!==getMondayISO(new Date(notificationShiftLink.plannedDate+"T12:00:00"))) return;
+
+ const target=isManager?managerSchedule:employeeSchedule;
+ if(!target) return;
+
+ let element=target.querySelector(`[data-shift-id="${notificationShiftLink.shiftId}"]`);
+ if(!element && notificationShiftLink.employeeId && validNotificationDate){
+  element=target.querySelector(
+   `td[data-schedule-person="${notificationShiftLink.employeeId}"][data-schedule-date="${notificationShiftLink.plannedDate}"]`
+  );
+ }
+ if(!element) return;
+
+ notificationHighlightHandled=true;
+ const highlightClass=element.tagName==="TD"
+  ?"schedule-notification-cell-highlight"
+  :"schedule-notification-highlight";
+ element.classList.add(highlightClass);
+ requestAnimationFrame(()=>element.scrollIntoView({behavior:"smooth",block:"center",inline:"center"}));
+ window.setTimeout(()=>element.classList.remove(highlightClass),9000);
 }
 
 /* WYŚWIETLANIE GRAFIKU */
@@ -1352,7 +1415,9 @@ function renderSchedule(isManager){
    for(let i=0;i<7;i++){
     const date=addDaysISO(start,i);
     const dayShifts=scheduleShifts.filter(x=>x.planned_date===date&&x.planned_employee_id===person.id);
-    html+=isManager?`<td class="schedule-cell-addable" data-add-shift-person="${person.id}" data-add-shift-date="${date}" title="Kliknij, aby dodać zmianę">`:'<td>';
+    html+=isManager
+     ?`<td class="schedule-cell-addable" data-schedule-person="${person.id}" data-schedule-date="${date}" data-add-shift-person="${person.id}" data-add-shift-date="${date}" title="Kliknij, aby dodać zmianę">`
+     :`<td data-schedule-person="${person.id}" data-schedule-date="${date}">`;
     if(!dayShifts.length){html+=isManager?'<span class="schedule-cell-add-hint">+ Dodaj zmianę</span>':'<span class="schedule-cell-empty">—</span>';}
     for(const shift of dayShifts){
      const actual=shift.actual_employee_id?schedulePeople.find(p=>p.id===shift.actual_employee_id):null;
@@ -1363,7 +1428,7 @@ function renderSchedule(isManager){
       const from=new Date(shift.planned_start_at),to=new Date(shift.planned_end_at);
       timeText=`${from.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}–${to.toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}`;
      }
-     html+=`<div class="schedule-cell-shift" style="--shift-color:${escapeHTML(person.color||"#00843D")}">
+     html+=`<div class="schedule-cell-shift" data-shift-id="${escapeHTML(shift.id)}" style="--shift-color:${escapeHTML(person.color||"#00843D")}">
       ${shift.task_name?`<span class="schedule-cell-task">${escapeHTML(shift.task_name)}</span>`:""}
       <span class="schedule-cell-time">${timeText}</span>
       ${actual&&actual.id!==person.id?`<span class="schedule-cell-meta">Zastępstwo: ${escapeHTML(actual.display_name)}</span>`:""}
@@ -1377,6 +1442,7 @@ function renderSchedule(isManager){
   html+='</tbody></table></div>';
  }
  target.innerHTML=html;
+ applyNotificationShiftHighlight(isManager);
  target.querySelectorAll("[data-week]").forEach(btn=>{
   btn.addEventListener("click",()=>{
    const newWeekStart=addDaysISO(scheduleWeekStart,Number(btn.dataset.week));
