@@ -1,4 +1,5 @@
-const CACHE_NAME = "zabkapanel-pwa-v3";
+const CACHE_NAME = "zabkapanel-pwa-v4";
+
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -80,7 +81,7 @@ self.addEventListener("push", event => {
     icon: "./icons/icon-192.png",
     badge: "./icons/icon-192.png",
     data: {
-      url: payload.url || "./"
+      url: payload.data?.url || payload.url || "./"
     },
     tag: payload.tag || payload.notification_id || undefined,
     renotify: false
