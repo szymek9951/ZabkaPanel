@@ -370,9 +370,12 @@ body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20
 <meta name="application-name" content="ŻabkaPanel">
 
 <style id="push-notifications-ui">
-.push-notification-btn{border:1px solid rgba(255,255,255,.35);background:#d9eb9a;color:#164b2d;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;margin-left:auto;margin-right:8px;white-space:nowrap}
-.push-notification-btn:disabled{opacity:.7;cursor:wait}
-@media(max-width:600px){.push-notification-btn{padding:8px 9px;font-size:11px;margin-right:6px}.brand{min-width:0}.brand h1{font-size:17px}}
+.push-notification-btn{width:40px;height:40px;min-width:40px;display:inline-grid;place-items:center;margin-left:auto;margin-right:9px;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.10);color:#fff;font-size:20px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:background .18s,border-color .18s,transform .18s}
+.push-notification-btn[data-state="enabled"]{background:#d9eb9a;color:#164b2d;border-color:#d9eb9a}
+.push-notification-btn:active{transform:scale(.96)}
+.push-notification-btn:disabled{opacity:.65;cursor:wait}
+.push-notification-btn:focus-visible{outline:3px solid #d9eb9a;outline-offset:2px}
+@media(max-width:600px){.topbar{gap:8px}.push-notification-btn{width:36px;height:36px;min-width:36px;margin-left:auto;margin-right:0;border-radius:11px;font-size:18px}.brand{min-width:0;flex:1;gap:9px}.brand h1{font-size:17px}.brand span{max-width:145px;line-height:1.2}.logout-btn{padding:8px 10px;font-size:13px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -382,7 +385,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20
   <div class="brand-icon">Ż</div>
   <div><h1>ŻabkaPanel</h1><span>Centrum zarządzania sklepem</span></div>
  </div>
- <button id="pushNotificationBtn" class="push-notification-btn hidden" type="button">🔔 Włącz powiadomienia</button>
+ <button id="pushNotificationBtn" class="push-notification-btn hidden" type="button" aria-label="Sprawdzanie powiadomień" title="Sprawdzanie powiadomień" data-state="unknown">🔔</button>
  <button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="Włącz tryb pełnoekranowy">⛶ Pełny ekran</button>
  <button id="logoutBtn" class="logout-btn hidden">Wyloguj</button>
 </header>
@@ -589,26 +592,61 @@ function urlBase64ToUint8Array(value){
  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
  return output;
 }
-function syncPushButton(){
+async function syncPushButton(){
  if(!pushNotificationBtn)return;
  const supported=isPhoneDevice()&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
  pushNotificationBtn.classList.toggle("hidden",!supported||!currentProfile);
- if(supported&&currentProfile){
-  pushNotificationBtn.textContent=Notification.permission==="granted"?"🔔 Powiadomienia włączone":"🔔 Włącz powiadomienia";
-  pushNotificationBtn.disabled=Notification.permission==="denied";
-  if(Notification.permission==="denied")pushNotificationBtn.title="Zmień uprawnienie powiadomień w ustawieniach przeglądarki telefonu.";
- }
+ if(!supported||!currentProfile)return;
+ pushNotificationBtn.disabled=true;
+ try{
+  const ready=await navigator.serviceWorker.ready;
+  const subscription=await ready.pushManager.getSubscription();
+  const enabled=Notification.permission==="granted"&&!!subscription;
+  pushNotificationBtn.dataset.state=enabled?"enabled":"disabled";
+  pushNotificationBtn.textContent=enabled?"🔔":"🔕";
+  pushNotificationBtn.setAttribute("aria-label",enabled?"Wyłącz powiadomienia":"Włącz powiadomienia");
+  pushNotificationBtn.title=enabled?"Powiadomienia włączone — dotknij, aby wyłączyć":"Powiadomienia wyłączone — dotknij, aby włączyć";
+ }catch(error){
+  console.warn("Nie udało się sprawdzić subskrypcji push:",error);
+  pushNotificationBtn.dataset.state="disabled";
+  pushNotificationBtn.textContent="🔕";
+  pushNotificationBtn.setAttribute("aria-label","Włącz powiadomienia");
+  pushNotificationBtn.title="Dotknij, aby włączyć powiadomienia";
+ }finally{pushNotificationBtn.disabled=false;}
 }
 async function enablePushNotifications(){
  if(!currentProfile||!isPhoneDevice())return;
- const original=pushNotificationBtn.textContent;pushNotificationBtn.disabled=true;pushNotificationBtn.textContent="Włączanie...";
+ pushNotificationBtn.disabled=true;
+ const original=pushNotificationBtn.textContent;
+ const busyLabel=pushNotificationBtn.getAttribute("aria-label");
+ pushNotificationBtn.textContent="…";
  try{
-  const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-  if(permission!=="granted")throw new Error("Nie przyznano zgody na powiadomienia. Możesz ją zmienić w ustawieniach przeglądarki telefonu.");
-  const registration=await navigator.serviceWorker.register("./service-worker.js");
   const ready=await navigator.serviceWorker.ready;
   let subscription=await ready.pushManager.getSubscription();
-  if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+  if(subscription){
+   const endpoint=subscription.endpoint;
+   const {data:existing,error:lookupError}=await supabase.from("sm_push_subscriptions").select("id").eq("user_id",currentProfile.id).eq("endpoint",endpoint).maybeSingle();
+   if(lookupError)throw lookupError;
+   if(existing){
+    const {error:updateError}=await supabase.from("sm_push_subscriptions").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",existing.id);
+    if(updateError)throw updateError;
+   }
+   const unsubscribed=await subscription.unsubscribe();
+   if(!unsubscribed){
+    if(existing)await supabase.from("sm_push_subscriptions").update({is_active:true,updated_at:new Date().toISOString()}).eq("id",existing.id);
+    throw new Error("Nie udało się wyłączyć powiadomień w przeglądarce. Spróbuj ponownie.");
+   }
+   pushNotificationBtn.dataset.state="disabled";
+   pushNotificationBtn.textContent="🔕";
+   pushNotificationBtn.setAttribute("aria-label","Włącz powiadomienia");
+   pushNotificationBtn.title="Powiadomienia wyłączone — dotknij, aby włączyć";
+   return;
+  }
+  const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Nie przyznano zgody na powiadomienia. Możesz ją zmienić w ustawieniach telefonu.");
+  const registration=await navigator.serviceWorker.register("./service-worker.js");
+  const activeRegistration=await navigator.serviceWorker.ready;
+  subscription=await activeRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
   const json=subscription.toJSON();
   const row={user_id:currentProfile.id,endpoint:subscription.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,user_agent:navigator.userAgent,is_active:true,updated_at:new Date().toISOString()};
   if(!row.p256dh||!row.auth)throw new Error("Przeglądarka nie zwróciła danych subskrypcji.");
@@ -618,13 +656,16 @@ async function enablePushNotifications(){
    ?await supabase.from("sm_push_subscriptions").update(row).eq("id",existing.id)
    :await supabase.from("sm_push_subscriptions").insert(row);
   if(result.error)throw result.error;
-  pushNotificationBtn.textContent="✓ Powiadomienia włączone";
-  pushNotificationBtn.title="Powiadomienia ŻabkaPanel są włączone na tym telefonie.";
+  pushNotificationBtn.dataset.state="enabled";
+  pushNotificationBtn.textContent="🔔";
+  pushNotificationBtn.setAttribute("aria-label","Wyłącz powiadomienia");
+  pushNotificationBtn.title="Powiadomienia włączone — dotknij, aby wyłączyć";
  }catch(error){
-  console.error("Push subscription error:",error);
-  alert(error.message||"Nie udało się włączyć powiadomień.");
+  console.error("Push subscription toggle error:",error);
+  alert(error.message||"Nie udało się zmienić ustawień powiadomień.");
   pushNotificationBtn.textContent=original;
- }finally{syncPushButton();}
+  pushNotificationBtn.setAttribute("aria-label",busyLabel||"Zmień ustawienia powiadomień");
+ }finally{await syncPushButton();}
 }
 if(pushNotificationBtn)pushNotificationBtn.addEventListener("click",enablePushNotifications);
 async function sendPushEvent(body){
