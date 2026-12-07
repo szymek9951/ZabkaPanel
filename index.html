@@ -724,13 +724,47 @@ async function enablePushNotifications(){
 }
 if(pushNotificationBtn)pushNotificationBtn.addEventListener("click",enablePushNotifications);
 
+async function getFreshPushSession(forceRefresh=false){
+ const {data,error}=await supabase.auth.getSession();
+ if(error)throw error;
+ if(!data.session)throw new Error("Brak aktywnej sesji. Zaloguj się ponownie.");
+
+ const expiresAt=Number(data.session.expires_at||0);
+ const expiresSoon=expiresAt>0&&expiresAt*1000<=Date.now()+60_000;
+ if(forceRefresh||expiresSoon){
+  const {data:refreshData,error:refreshError}=await supabase.auth.refreshSession();
+  if(refreshError)throw new Error("Nie udało się odświeżyć sesji. Zaloguj się ponownie.");
+  if(!refreshData.session)throw new Error("Sesja wygasła. Zaloguj się ponownie.");
+  return refreshData.session;
+ }
+ return data.session;
+}
+
+function isPushAuthError(error){
+ const status=Number(error?.context?.status??error?.status??0);
+ return status===401;
+}
+
 async function sendPushEvent(body){
  try{
-  const {data,error}=await supabase.functions.invoke("sm-send-push-notification",{body});
-  if(error)throw error;
-  if(data?.error)throw new Error(data.error);
-  return data;
- }catch(error){console.warn("Nie udało się wysłać powiadomienia push:",error);return null;}
+  // Odśwież token z wyprzedzeniem, jeśli jego ważność kończy się w ciągu minuty.
+  await getFreshPushSession();
+
+  let result=await supabase.functions.invoke("sm-send-push-notification",{body});
+  if(result.error&&isPushAuthError(result.error)){
+   // 401 oznacza, że funkcja odrzuciła token przed wykonaniem autoryzowanej operacji.
+   // Ponawiamy tylko ten przypadek — nie ponawiamy błędów sieciowych ani 5xx.
+   await getFreshPushSession(true);
+   result=await supabase.functions.invoke("sm-send-push-notification",{body});
+  }
+
+  if(result.error)throw result.error;
+  if(result.data?.error)throw new Error(result.data.error);
+  return result.data;
+ }catch(error){
+  console.warn("Nie udało się wysłać powiadomienia push:",error);
+  return null;
+ }
 }
 
 
