@@ -754,7 +754,7 @@ async function loadManagerHomeStats(){
   const now=new Date();const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   const [pendingResult,shiftResult]=await Promise.all([
    supabase.from("sm_requests").select("id",{count:"exact",head:true}).eq("status","pending"),
-   supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id,planned_employee_name_snapshot").gte("planned_date",today).order("planned_date",{ascending:true}).order("planned_start_at",{ascending:true}).limit(6)
+   supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id,planned_employee_name_snapshot").gte("planned_date",today).not("planned_employee_id","is",null).order("planned_date",{ascending:true}).order("planned_start_at",{ascending:true}).limit(6)
   ]);
   if(pendingResult.error)throw pendingResult.error;if(shiftResult.error)throw shiftResult.error;
   const shifts=shiftResult.data||[];const ids=[...new Set(shifts.map(x=>x.planned_employee_id).filter(Boolean))];let peopleById={};
