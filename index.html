@@ -1231,10 +1231,14 @@ const notificationShiftLink = {
  employeeId: notificationUrlParams.get("employee_id")
 };
 const validNotificationDate = /^\d{4}-\d{2}-\d{2}$/.test(notificationShiftLink.plannedDate || "");
+const notificationScheduleStart = notificationUrlParams.get("schedule_start");
+const validNotificationScheduleStart = /^\d{4}-\d{2}-\d{2}$/.test(notificationScheduleStart || "");
 let notificationHighlightHandled = false;
-let scheduleWeekStart=validNotificationDate
- ?getMondayISO(new Date(notificationShiftLink.plannedDate+"T12:00:00"))
- :getMondayISO(new Date());
+let scheduleWeekStart = validNotificationScheduleStart
+ ? getMondayISO(new Date(notificationScheduleStart + "T12:00:00"))
+ : validNotificationDate
+  ? getMondayISO(new Date(notificationShiftLink.plannedDate + "T12:00:00"))
+  : getMondayISO(new Date());
 let schedulePeriod=null,scheduleShifts=[],schedulePeople=[],editingShiftId=null;
 let payrollRates=[];
 const payrollMonthInput=$("#payrollMonth");
