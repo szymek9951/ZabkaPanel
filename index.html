@@ -1488,6 +1488,7 @@ function showShiftForm(shift=null,context={}){
   ${context.personId&&!shift?`<div class="schedule-cell-context">Dodajesz zmianę: ${escapeHTML(schedulePeople.find(p=>p.id===context.personId)?.role==="manager"?"Zosia":(schedulePeople.find(p=>p.id===context.personId)?.display_name||"Pracownik"))} · ${escapeHTML(formatDatePL(date))}</div><input id="shiftDate" type="hidden" value="${date}"><input id="shiftPerson" type="hidden" value="${context.personId}">`:`<div class="schedule-form-grid">
    <div><label for="shiftDate">Dzień</label><input id="shiftDate" type="date" min="${scheduleWeekStart}" max="${addDaysISO(scheduleWeekStart,6)}" value="${date}" required></div>
    <div><label for="shiftPerson">Pracownik</label><select id="shiftPerson" required>
+     <option value="" disabled ${selectedPersonId ? "" : "selected"}>Wybierz pracownika</option>
      ${schedulePeople.map(p=>`<option value="${p.id}" ${p.id===selectedPersonId?"selected":""}>${escapeHTML(p.role==="manager"?"Zosia":p.display_name)}</option>`).join("")}
     </select></div>
   </div>`}
@@ -1565,7 +1566,7 @@ async function saveShift(event){
  const taskName=$("#shiftTaskName").value.trim();
  const msg=$("#shiftFormMessage");
 
- if(!date||!personId){
+ if(!date || !personId || !schedulePeople.some(p=>p.id===personId)){
   msg.textContent="Wybierz dzień i pracownika.";
   return;
  }
@@ -1614,7 +1615,7 @@ async function saveShift(event){
 
  const payload={
   schedule_period_id:schedulePeriod.id,
-  planned_employee_id:personId,
+  planned_employee_id:personId.trim(),
   planned_date:date,
   planned_start_at:start,
   planned_end_at:end,
