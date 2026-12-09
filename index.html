@@ -1317,6 +1317,40 @@ function isScheduleWeekAllowed(weekStart){
 function formatDatePL(iso,options={weekday:"long",day:"2-digit",month:"2-digit"}){
  return new Date(iso+"T12:00:00").toLocaleDateString("pl-PL",options);
 }
+// Święta ustawowe w Polsce oraz niedziele niehandlowe — wyliczane dla każdego roku.
+function getEasterSunday(year){
+ const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3);
+ const h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+ const month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+ return new Date(year,month-1,day,12);
+}
+function getLastSundayOfMonth(year,monthIndex){
+ const date=new Date(year,monthIndex+1,0,12);
+ date.setDate(date.getDate()-date.getDay());
+ return dateToISO(date);
+}
+function getPolishTradingSundays(year,easter){
+ const dates=new Set([0,3,5,7].map(month=>getLastSundayOfMonth(year,month)));
+ const palmSunday=new Date(easter);palmSunday.setDate(palmSunday.getDate()-7);dates.add(dateToISO(palmSunday));
+ for(const daysBeforeChristmas of [18,11,4]){
+  const date=new Date(year,11,24-daysBeforeChristmas,12);dates.add(dateToISO(date));
+ }
+ return dates;
+}
+function getScheduleDayHighlight(iso){
+ const date=new Date(iso+"T12:00:00"),year=date.getFullYear(),easter=getEasterSunday(year);
+ const holidays=new Map();
+ const addHoliday=(d,name)=>holidays.set(dateToISO(d),name);
+ [[0,1,"Nowy Rok"],[0,6,"Święto Trzech Króli"],[4,1,"Święto Pracy"],[4,3,"Święto Konstytucji 3 Maja"],[7,15,"Wniebowzięcie Najświętszej Maryi Panny"],[10,1,"Wszystkich Świętych"],[10,11,"Narodowe Święto Niepodległości"],[11,24,"Wigilia Bożego Narodzenia"],[11,25,"Boże Narodzenie"],[11,26,"Drugi dzień Bożego Narodzenia"]].forEach(([month,day,name])=>addHoliday(new Date(year,month,day,12),name));
+ addHoliday(easter,"Wielkanoc");
+ const easterMonday=new Date(easter);easterMonday.setDate(easterMonday.getDate()+1);addHoliday(easterMonday,"Poniedziałek Wielkanocny");
+ const pentecost=new Date(easter);pentecost.setDate(pentecost.getDate()+49);addHoliday(pentecost,"Zielone Świątki");
+ const corpusChristi=new Date(easter);corpusChristi.setDate(corpusChristi.getDate()+60);addHoliday(corpusChristi,"Boże Ciało");
+ const holiday=holidays.get(iso);
+ if(holiday)return {label:`Święto: ${holiday}`};
+ if(date.getDay()===0&&!getPolishTradingSundays(year,easter).has(iso))return {label:"Niedziela niehandlowa"};
+ return null;
+}
 function minutesBetween(start,end){
  return Math.round((new Date(end)-new Date(start))/60000);
 }
@@ -1471,7 +1505,8 @@ function renderSchedule(isManager){
   html+='<div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>PRACOWNIK</th>';
   for(let i=0;i<7;i++){
    const date=addDaysISO(start,i);
-   html+=`<th>${dayNames[i]}<br><span style="font-weight:500;font-size:11px">${formatDatePL(date,{day:"2-digit",month:"2-digit"})}</span></th>`;
+   const specialDay=getScheduleDayHighlight(date);
+   html+=`<th class="${specialDay?"schedule-special-day":""}" ${specialDay?`title="${escapeHTML(specialDay.label)}"`:""}>${dayNames[i]}<br><span>${formatDatePL(date,{day:"2-digit",month:"2-digit"})}</span></th>`;
   }
   html+='</tr></thead><tbody>';
   for(const person of people){
@@ -2219,6 +2254,10 @@ footer { color: #d7eadc !important; }
 
 <style id="readable-contrast-pass">
 /* Czytelność tekstów na jasnych kartach i tabelach */
+/* Wyróżnienie świąt ustawowych i niedziel niehandlowych w nagłówku grafiku */
+.schedule-table th.schedule-special-day,
+.schedule-table th.schedule-special-day span { color:#c62828 !important; font-weight:800 !important; }
+.schedule-table th.schedule-special-day { background:#fff0f0 !important; }
 body { color:#20382b !important; }
 label, .info-card h3, .section-heading h3, .employee-item strong,
 .manager-card strong, .manager-upcoming-item strong,
