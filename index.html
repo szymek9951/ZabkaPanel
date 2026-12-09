@@ -1330,6 +1330,22 @@ function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
+// Stała kolejność pracowników w grafiku — taka sama w widoku kierownika i pracownika.
+const SCHEDULE_PERSON_ORDER=["zosia","julka","szymek","maciek","darek"];
+function sortSchedulePeople(people){
+ return [...(people||[])].sort((a,b)=>{
+  const nameA=(a.role==="manager"?"Zosia":a.display_name||"Pracownik").trim();
+  const nameB=(b.role==="manager"?"Zosia":b.display_name||"Pracownik").trim();
+  const normalizedA=nameA.toLocaleLowerCase("pl-PL");
+  const normalizedB=nameB.toLocaleLowerCase("pl-PL");
+  const indexA=SCHEDULE_PERSON_ORDER.indexOf(normalizedA);
+  const indexB=SCHEDULE_PERSON_ORDER.indexOf(normalizedB);
+  const orderA=indexA===-1?SCHEDULE_PERSON_ORDER.length:indexA;
+  const orderB=indexB===-1?SCHEDULE_PERSON_ORDER.length:indexB;
+  return orderA-orderB||nameA.localeCompare(nameB,"pl-PL");
+ });
+}
+
 /* ŁADOWANIE GRAFIKU */
 async function loadSchedule(isManager){
  const target=isManager?managerSchedule:employeeSchedule;
@@ -1348,9 +1364,9 @@ async function loadSchedule(isManager){
   if(isManager){
    const peopleResult=await supabase.from("sm_profiles")
     .select("id,display_name,role,color,is_active")
-    .eq("is_active",true).in("role",["employee","manager"]).order("display_name");
+    .eq("is_active",true).in("role",["employee","manager"]);
    if(peopleResult.error)throw peopleResult.error;
-   schedulePeople=peopleResult.data||[];
+   schedulePeople=sortSchedulePeople(peopleResult.data||[]);
   }
   const endDate=addDaysISO(scheduleWeekStart,6);
   const {data:period,error:periodError}=await supabase.from("sm_schedule_periods")
@@ -1380,7 +1396,7 @@ async function loadSchedule(isManager){
     const {data:people,error:peopleError}=await supabase.from("sm_profiles")
      .select("id,display_name,color,role").in("id",ids);
     if(peopleError)throw peopleError;
-    schedulePeople=people||[];
+    schedulePeople=sortSchedulePeople(people||[]);
    }else schedulePeople=[];
    if(currentProfile && !schedulePeople.some(person=>person.id===currentProfile.id)){
     schedulePeople.push({
@@ -1391,6 +1407,7 @@ async function loadSchedule(isManager){
     });
    }
   }
+  schedulePeople=sortSchedulePeople(schedulePeople);
   renderSchedule(isManager);
  }catch(error){
   console.error("Schedule load error:",error);
@@ -1446,7 +1463,7 @@ function renderSchedule(isManager){
   </div>
   <div id="shiftFormHost"></div><p id="scheduleMessage" class="schedule-message"></p>`;
  }
- const people=schedulePeople||[];
+ const people=sortSchedulePeople(schedulePeople||[]);
  if(!people.length){
   html+='<div class="schedule-empty">Brak pracowników do wyświetlenia.</div>';
  }else{
