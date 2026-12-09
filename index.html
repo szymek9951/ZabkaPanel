@@ -20,7 +20,8 @@ button{cursor:pointer}
 .brand h1{margin:0;font-size:19px}
 .brand span{display:block;margin-top:3px;font-size:12px;color:#c9e9d5}
 .logout-btn{background:#006B31;border:1px solid #4CAF7A;color:white;padding:9px 13px;border-radius:9px}
-.fullscreen-btn{background:#e8f3d2;border:1px solid #b4d334;color:#14532d;padding:9px 13px;border-radius:9px;font-weight:700;margin-left:auto;margin-right:8px}
+.fullscreen-btn{background:#e8f3d2;border:1px solid #b4d334;color:#14532d;padding:9px 13px;border-radius:9px;font-weight:700;margin-left:auto;margin-right:8px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.fullscreen-btn svg{width:15px;height:15px;flex:0 0 15px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .fullscreen-btn:hover{background:#d9eb9a}
 html.app-fullscreen,html.app-fullscreen body{scrollbar-width:none!important; -ms-overflow-style:none!important}
 html.app-fullscreen::-webkit-scrollbar,html.app-fullscreen body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
@@ -404,7 +405,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#0b5637 0%,#073b27 58%,#052d20
   <div><h1>ŻabkaPanel</h1><span>Centrum zarządzania sklepem</span></div>
  </div>
  <button id="pushNotificationBtn" class="push-notification-btn hidden" type="button" aria-label="Sprawdzanie powiadomień" title="Sprawdzanie powiadomień" data-state="unknown">🔔</button>
- <button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="Włącz tryb pełnoekranowy">⛶ Pełny ekran</button>
+ <button id="fullscreenBtn" class="fullscreen-btn" type="button" aria-label="Włącz tryb pełnoekranowy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg><span>Pełny ekran</span></button>
  <button id="logoutBtn" class="logout-btn hidden">Wyloguj</button>
 </header>
 <main>
@@ -2137,7 +2138,8 @@ function syncFullscreenState(){
  const active=!!document.fullscreenElement;
  document.documentElement.classList.toggle("app-fullscreen",active);
  if(fullscreenBtn){
-  fullscreenBtn.textContent=active?"⤢ Wyjdź z pełnego ekranu":"⛶ Pełny ekran";
+  const fullscreenLabel=fullscreenBtn.querySelector("span");
+  if(fullscreenLabel) fullscreenLabel.textContent=active?"Wyjdź z pełnego ekranu":"Pełny ekran";
   fullscreenBtn.setAttribute("aria-label",active?"Wyjdź z trybu pełnoekranowego":"Włącz tryb pełnoekranowy");
   fullscreenBtn.title=active?"Wyjdź z pełnego ekranu":"Włącz pełny ekran i ukryj pasek przewijania";
  }
