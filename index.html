@@ -1451,10 +1451,22 @@ async function loadSchedule(isManager){
    scheduleShifts=[];renderSchedule(isManager);return;
   }
   const {data:shifts,error:shiftsError}=await supabase.from("sm_shifts")
-   .select("id,schedule_period_id,planned_employee_id,planned_date,planned_start_at,planned_end_at,planned_break_minutes,time_to_be_determined,task_name,actual_employee_id,actual_start_at,actual_end_at,actual_break_minutes,actual_status,replacement_reason,notes")
+   .select("id,schedule_period_id,planned_employee_id,planned_employee_name_snapshot,actual_employee_id,actual_employee_name_snapshot,planned_date,planned_start_at,planned_end_at,planned_break_minutes,time_to_be_determined,task_name,actual_start_at,actual_end_at,actual_break_minutes,actual_status,replacement_reason,notes")
    .eq("schedule_period_id",schedulePeriod.id).order("planned_start_at");
   if(shiftsError)throw shiftsError;
   scheduleShifts=shifts||[];
+  // W widoku Zosi zachowujemy wiersze historyczne osób usuniętych z kont.
+  // Ich identyfikatory są już NULL, dlatego wiersz rozpoznajemy po snapshotcie.
+  if(isManager){
+   const deletedPeople=new Map();
+   for(const shift of scheduleShifts){
+    if(!shift.planned_employee_id&&shift.planned_employee_name_snapshot){
+     const name=shift.planned_employee_name_snapshot;
+     if(!deletedPeople.has(name))deletedPeople.set(name,{id:`deleted:${name}`,display_name:name,color:"#94a3b8",role:"employee",isDeletedSnapshot:true});
+    }
+   }
+   schedulePeople=[...schedulePeople,...deletedPeople.values()];
+  }
   if(!isManager){
    const ids=[...new Set(scheduleShifts.flatMap(x=>[x.planned_employee_id,x.actual_employee_id]).filter(Boolean))];
    if(ids.length){
@@ -1554,7 +1566,7 @@ function renderSchedule(isManager){
    html+=`<tr class="${isOwnRow?"employee-own-row":""}"><td>${escapeHTML(person.role==="manager"?"Zosia":(person.display_name||"Pracownik"))}</td>`;
    for(let i=0;i<7;i++){
     const date=addDaysISO(start,i);
-    const dayShifts=scheduleShifts.filter(x=>x.planned_date===date&&x.planned_employee_id===person.id);
+    const dayShifts=scheduleShifts.filter(x=>x.planned_date===date&&(person.isDeletedSnapshot?(!x.planned_employee_id&&x.planned_employee_name_snapshot===person.display_name):x.planned_employee_id===person.id));
     html+=isManager
      ?`<td class="schedule-cell-addable" data-schedule-person="${person.id}" data-schedule-date="${date}" data-add-shift-person="${person.id}" data-add-shift-date="${date}" title="Kliknij, aby dodać zmianę">`
      :`<td data-schedule-person="${person.id}" data-schedule-date="${date}">`;
@@ -2011,9 +2023,12 @@ async function loadRequests(isManager){
  try{
   const {data,error}=await supabase.from("sm_requests").select("*").order("created_at",{ascending:false});if(error)throw error;
   if(!data?.length){host.innerHTML='<p class="muted">Brak zgłoszeń.</p>';$("#unfilledShiftsList").innerHTML='<p class="muted">Brak nieobsadzonych zmian.</p>';return;}
-  const ids=[...new Set(data.map(x=>x.employee_id))];
-  const pr=await supabase.from("sm_profiles").select("id,display_name").in("id",ids);if(pr.error)throw pr.error;
-  const names=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.display_name]));
+  const ids=[...new Set(data.map(x=>x.employee_id).filter(Boolean))];
+  let names={};
+  if(ids.length){
+   const pr=await supabase.from("sm_profiles").select("id,display_name").in("id",ids);if(pr.error)throw pr.error;
+   names=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.display_name]));
+  }
   const shiftIds=[...new Set(data.flatMap(r=>[r.payload?.shift_id,r.payload?.other_shift_id,r.payload?.adjust_other_shift_id].filter(Boolean)))];
   let shiftMap=new Map();
   if(shiftIds.length){const sr=await supabase.from("sm_shifts").select("id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,task_name,planned_employee_id,planned_employee_name_snapshot").in("id",shiftIds);if(sr.error)throw sr.error;shiftMap=new Map((sr.data||[]).map(x=>[x.id,x]));}
@@ -2033,7 +2048,7 @@ async function loadRequests(isManager){
   data.forEach(r=>{
    const card=document.createElement("div");card.className=`request-card ${r.status}`;
    const head=document.createElement("div");head.className="request-card-head";
-   const who=document.createElement("div");const person=document.createElement("div");person.className="request-person";person.textContent=names[r.employee_id]||"Pracownik";
+   const who=document.createElement("div");const person=document.createElement("div");person.className="request-person";person.textContent=names[r.employee_id]||r.employee_name_snapshot||"Pracownik (konto usunięte)";
    const kind=document.createElement("span");kind.className="request-kind";kind.textContent=requestTypeName(r.request_type);who.append(person,kind);
    const status=document.createElement("span");status.className="request-status";status.textContent=requestStatusName(r.status);head.append(who,status);
    const detail=document.createElement("div");detail.className="request-detail";
@@ -2064,7 +2079,7 @@ async function loadRequests(isManager){
     }
    }else{
     detail.appendChild(detailTitle("Proponowana zamiana zmian"));
-    const requesterName=names[r.employee_id]||schedulePeople.find(p=>p.id===r.employee_id)?.display_name||"Pracownik zgłaszający";
+    const requesterName=names[r.employee_id]||r.employee_name_snapshot||schedulePeople.find(p=>p.id===r.employee_id)?.display_name||"Pracownik zgłaszający";
     const otherEmployeeName=schedulePeople.find(p=>p.id===payload.other_employee_id)?.display_name||"Drugi pracownik";
     const a=shiftInfo(shiftMap.get(payload.shift_id),requesterName);
     const b=shiftInfo(shiftMap.get(payload.other_shift_id),otherEmployeeName);
