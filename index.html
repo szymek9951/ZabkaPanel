@@ -2142,84 +2142,135 @@ $("#payrollRateForm").addEventListener("submit",async event=>{
 });
 payrollMonthInput.value=currentMonthISO();
 payrollMonthInput.addEventListener("change",renderPayroll);
+let payrollAdvanceEditingId=null;
+function payrollAdvanceKey(employeeId,name){return employeeId||`deleted:${name||""}`;}
+function renderPayrollAdvanceManager(host,employeeOptions,advances,month){
+ const selected=host.dataset.advanceSelected||employeeOptions[0]?.key||"";
+ const options=employeeOptions.map(p=>`<option value="${escapeHTML(p.key)}" ${p.key===selected?"selected":""}>${escapeHTML(p.name)}</option>`).join("");
+ const chosen=employeeOptions.find(p=>p.key===selected);
+ const entries=(advances||[]).filter(a=>chosen&&(chosen.employeeId?a.employee_id===chosen.employeeId:!a.employee_id&&a.employee_name_snapshot===chosen.name)).sort((a,b)=>String(b.advance_date).localeCompare(String(a.advance_date)));
+ const sum=entries.reduce((n,a)=>n+Number(a.amount||0),0);
+ // Stały kontener: zmiana pracownika aktualizuje istniejący panel, nie tworzy następnej kopii.
+ let managerRoot=host.querySelector("#payrollAdvanceManagerHost");
+ if(!managerRoot){managerRoot=document.createElement("div");managerRoot.id="payrollAdvanceManagerHost";host.appendChild(managerRoot);}
+ managerRoot.innerHTML=`<section class="payroll-detail" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border,#e5e7eb)">
+  <h3 style="margin:0 0 6px">Zaliczki pracowników</h3>
+  <p class="muted" style="margin:0 0 12px">Dodawaj zaliczki pobrane w wybranym miesiącu. Zostaną automatycznie odjęte od kwoty do wypłaty.</p>
+  <label for="payrollAdvanceEmployee">Pracownik</label>
+  <select id="payrollAdvanceEmployee" style="width:100%" ${employeeOptions.length?"":"disabled"}>${options||'<option value="">Brak pracowników</option>'}</select>
+  <form id="payrollAdvanceForm" style="margin-top:12px">
+   <label for="payrollAdvanceAmount">Kwota zaliczki (zł)</label>
+   <input id="payrollAdvanceAmount" type="number" min="0.01" step="0.01" placeholder="Np. 200,00" required>
+   <label for="payrollAdvanceNote">Opis (opcjonalnie)</label>
+   <input id="payrollAdvanceNote" type="text" maxlength="250" placeholder="Np. zaliczka gotówkowa">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button class="primary-btn" type="submit" id="payrollAdvanceSaveBtn">Dodaj zaliczkę</button>
+    <button class="secondary-btn" type="button" id="payrollAdvanceCancelBtn" style="display:none">Anuluj edycję</button>
+   </div>
+   <p id="payrollAdvanceMessage" class="message"></p>
+  </form>
+  <div style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>Historia zaliczek w tym miesiącu</strong><strong>${moneyPL(sum)}</strong></div>
+   ${entries.length?`<div style="overflow-x:auto;margin-top:8px"><table class="payroll-table"><thead><tr><th>Dodano</th><th>Kwota</th><th>Opis</th><th>Akcje</th></tr></thead><tbody>${entries.map(a=>`<tr><td>${escapeHTML(formatDatePL((a.created_at||a.advance_date).slice(0,10)))}</td><td><strong>${moneyPL(Number(a.amount))}</strong></td><td>${escapeHTML(a.note||"—")}</td><td style="white-space:nowrap"><button type="button" class="secondary-btn" data-advance-edit="${a.id}" style="padding:6px 9px">Edytuj</button> <button type="button" class="secondary-btn" data-advance-delete="${a.id}" style="padding:6px 9px">Usuń</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="muted" style="margin-top:8px">Brak zaliczek dla tego pracownika w wybranym miesiącu.</p>'}
+  </div>
+ </section>`;
+ const employeeSelect=managerRoot.querySelector("#payrollAdvanceEmployee");
+ if(employeeSelect)employeeSelect.addEventListener("change",()=>{host.dataset.advanceSelected=employeeSelect.value;payrollAdvanceEditingId=null;renderPayrollAdvanceManager(host,employeeOptions,advances,month);});
+ const form=managerRoot.querySelector("#payrollAdvanceForm");
+ if(form)form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentProfile||currentProfile.role!=="manager")return;
+  const employee=employeeOptions.find(p=>p.key===employeeSelect?.value);if(!employee)return;
+  const amount=Number(managerRoot.querySelector("#payrollAdvanceAmount").value),note=managerRoot.querySelector("#payrollAdvanceNote").value.trim();
+  const message=managerRoot.querySelector("#payrollAdvanceMessage"),save=managerRoot.querySelector("#payrollAdvanceSaveBtn");
+  if(!Number.isFinite(amount)||amount<=0){showMessage(message,"Wpisz prawidłową kwotę zaliczki.");return;}
+  save.disabled=true;
+  try{
+   // Data techniczna przypisana automatycznie do pierwszego dnia wybranego miesiąca rozliczeniowego.
+   const payload={employee_id:employee.employeeId||null,employee_name_snapshot:employee.name,advance_date:`${month}-01`,amount,note:note||null};
+   let result;
+   if(payrollAdvanceEditingId)result=await supabase.from("sm_payroll_advances").update(payload).eq("id",payrollAdvanceEditingId);
+   else result=await supabase.from("sm_payroll_advances").insert({...payload,created_by:currentProfile.id});
+   if(result.error)throw result.error;
+   payrollAdvanceEditingId=null;host.dataset.advanceSelected=employee.key;await renderPayroll();
+  }catch(error){console.error("Save payroll advance error:",error);showMessage(message,error.message||"Nie udało się zapisać zaliczki.");save.disabled=false;}
+ });
+ const cancel=managerRoot.querySelector("#payrollAdvanceCancelBtn");
+ if(cancel)cancel.addEventListener("click",()=>{payrollAdvanceEditingId=null;host.dataset.advanceSelected=selected;renderPayrollAdvanceManager(host,employeeOptions,advances,month);});
+ managerRoot.querySelectorAll("[data-advance-edit]").forEach(button=>button.addEventListener("click",()=>{
+  const item=advances.find(a=>a.id===button.dataset.advanceEdit);if(!item)return;
+  payrollAdvanceEditingId=item.id;
+  const f=managerRoot.querySelector("#payrollAdvanceForm");
+  managerRoot.querySelector("#payrollAdvanceAmount").value=Number(item.amount).toFixed(2);
+  managerRoot.querySelector("#payrollAdvanceNote").value=item.note||"";
+  managerRoot.querySelector("#payrollAdvanceSaveBtn").textContent="Zapisz zmiany";
+  managerRoot.querySelector("#payrollAdvanceCancelBtn").style.display="inline-flex";
+  f.scrollIntoView({behavior:"smooth",block:"center"});
+ }));
+ managerRoot.querySelectorAll("[data-advance-delete]").forEach(button=>button.addEventListener("click",async()=>{
+  const item=advances.find(a=>a.id===button.dataset.advanceDelete);if(!item)return;
+  if(!confirm(`Usunąć zaliczkę ${moneyPL(Number(item.amount))} dla ${item.employee_name_snapshot}?`))return;
+  button.disabled=true;
+  try{const {error}=await supabase.from("sm_payroll_advances").delete().eq("id",item.id);if(error)throw error;host.dataset.advanceSelected=selected;await renderPayroll();}
+  catch(error){console.error("Delete payroll advance error:",error);alert(error.message||"Nie udało się usunąć zaliczki.");button.disabled=false;}
+ }));
+}
 async function renderPayroll(){
  const host=$("#payrollSummary");if(!host||!currentProfile||currentProfile.role!=="manager")return;
  const month=payrollMonthInput.value||currentMonthISO();host.innerHTML='<p class="muted">Obliczanie wynagrodzeń...</p>';
  try{
   const [year,mon]=month.split("-").map(Number),lastDay=new Date(year,mon,0).getDate(),from=`${month}-01`,to=dateFromMonthDay(month,lastDay);
-  const [peopleResult,managerResult,shiftResult,rateResult]=await Promise.all([
+  const [peopleResult,managerResult,shiftResult,rateResult,advanceResult]=await Promise.all([
    supabase.from("sm_profiles").select("id,display_name,color").eq("role","employee").order("display_name"),
    supabase.from("sm_profiles").select("id,display_name,color").eq("id",currentProfile.id).maybeSingle(),
    supabase.from("sm_shifts").select("id,planned_employee_id,planned_date,planned_start_at,planned_end_at,time_to_be_determined,planned_employee_name_snapshot,task_name").gte("planned_date",from).lte("planned_date",to),
-   supabase.from("sm_current_rates").select("id,regular_rate,special_rate").eq("id",true).maybeSingle()
+   supabase.from("sm_current_rates").select("id,regular_rate,special_rate").eq("id",true).maybeSingle(),
+   supabase.from("sm_payroll_advances").select("id,employee_id,employee_name_snapshot,advance_date,amount,note,created_at").gte("advance_date",from).lte("advance_date",to).order("advance_date",{ascending:false})
   ]);
-  if(peopleResult.error)throw peopleResult.error;if(managerResult.error)throw managerResult.error;if(shiftResult.error)throw shiftResult.error;if(rateResult.error)throw rateResult.error;
+  if(peopleResult.error)throw peopleResult.error;if(managerResult.error)throw managerResult.error;if(shiftResult.error)throw shiftResult.error;if(rateResult.error)throw rateResult.error;if(advanceResult.error)throw advanceResult.error;
   currentPayrollRates=rateResult.data||null;
   const people=[...(peopleResult.data||[])];
   if(managerResult.data)people.push({...managerResult.data,isManager:true});
-  const rows=new Map(people.map(p=>[p.id,{person:p,regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,days:[]} ]));
+  const rows=new Map(people.map(p=>[p.id,{person:p,regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,advanceTotal:0,days:[]}]));
   const missingRates=[];
   for(const shift of shiftResult.data||[]){
    if(shift.time_to_be_determined||!shift.planned_start_at||!shift.planned_end_at)continue;
    const minutes=minutesBetween(shift.planned_start_at,shift.planned_end_at);if(minutes<=0)continue;
    let row=rows.get(shift.planned_employee_id);
-   if(!row&&shift.planned_employee_name_snapshot){
-    const key=`deleted:${shift.planned_employee_name_snapshot}`;
-    if(!rows.has(key))rows.set(key,{person:{display_name:shift.planned_employee_name_snapshot},regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,days:[]});
-    row=rows.get(key);
-   }
+   if(!row&&shift.planned_employee_name_snapshot){const key=`deleted:${shift.planned_employee_name_snapshot}`;if(!rows.has(key))rows.set(key,{person:{display_name:shift.planned_employee_name_snapshot},regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,advanceTotal:0,days:[]});row=rows.get(key);}
    if(!row)continue;
    if(!currentPayrollRates){missingRates.push(shift.planned_date);continue;}
    const special=isSpecialPayDay(shift.planned_date),rate=special?Number(currentPayrollRates.special_rate):Number(currentPayrollRates.regular_rate);
    if(special){row.specialMinutes+=minutes;row.specialPay+=minutes/60*rate;}else{row.regularMinutes+=minutes;row.regularPay+=minutes/60*rate;}
    row.days.push({date:shift.planned_date,minutes,special,rate});
   }
-  const activeRows=[...rows.values()].filter(r=>r.regularMinutes||r.specialMinutes);
+  const advanceOptions=[];
+  for(const person of people.filter(p=>!p.isManager))advanceOptions.push({key:person.id,employeeId:person.id,name:person.display_name});
+  for(const advance of advanceResult.data||[]){
+   const key=payrollAdvanceKey(advance.employee_id,advance.employee_name_snapshot);
+   let row=rows.get(key);
+   if(!row){row={person:{display_name:advance.employee_name_snapshot},regularMinutes:0,specialMinutes:0,regularPay:0,specialPay:0,advanceTotal:0,days:[]};rows.set(key,row);}
+   row.advanceTotal+=Number(advance.amount||0);
+   if(!advance.employee_id&&!advanceOptions.some(p=>p.key===key))advanceOptions.push({key,employeeId:null,name:advance.employee_name_snapshot});
+  }
+  const activeRows=[...rows.values()].filter(r=>r.regularMinutes||r.specialMinutes||r.advanceTotal);
   const employeeRows=activeRows.filter(r=>!r.person.isManager);
   const managerRows=activeRows.filter(r=>r.person.isManager);
-
-  // Zmiany bez ustalonych godzin – informacja dodatkowa, poza wyliczeniem wypłat.
-  const tbdShifts=(shiftResult.data||[]).filter(shift=>shift.time_to_be_determined===true);
-  const tbdGroups=new Map();
-  for(const shift of tbdShifts){
-   const person=people.find(p=>p.id===shift.planned_employee_id);
-   let personName=person?.display_name||shift.planned_employee_name_snapshot||"Nieznany pracownik";
-   if(person?.isManager||personName==="Kierownik")personName="Zosia";
-   const key=`${shift.planned_date}|${personName}`;
-   if(!tbdGroups.has(key))tbdGroups.set(key,{date:shift.planned_date,personName,tasks:[]});
-   if(shift.task_name)tbdGroups.get(key).tasks.push(shift.task_name);
-  }
+  const tbdShifts=(shiftResult.data||[]).filter(shift=>shift.time_to_be_determined===true),tbdGroups=new Map();
+  for(const shift of tbdShifts){const person=people.find(p=>p.id===shift.planned_employee_id);let personName=person?.display_name||shift.planned_employee_name_snapshot||"Nieznany pracownik";if(person?.isManager||personName==="Kierownik")personName="Zosia";const key=`${shift.planned_date}|${personName}`;if(!tbdGroups.has(key))tbdGroups.set(key,{date:shift.planned_date,personName,tasks:[]});if(shift.task_name)tbdGroups.get(key).tasks.push(shift.task_name);}
   let html="";
-  if(tbdShifts.length){
-   const countLabel=tbdShifts.length===1?"zmiana":(tbdShifts.length>=2&&tbdShifts.length<=4)?"zmiany":"zmian";
-   html+=`<div class="payroll-tbd-alert">
-    <h3>⚠ ZMIANY BEZ USTALONYCH GODZIN</h3>
-    <p style="margin:0 0 9px;color:#9a3412;font-size:13px;font-weight:650">Te zmiany wymagają uzupełnienia godzin i nie są jeszcze wliczane do wynagrodzeń.</p>
-    <span class="payroll-tbd-badge">⚠ ${tbdShifts.length} ${countLabel} do rozliczenia</span>
-    <div style="margin-top:3px">
-     ${[...tbdGroups.values()].map(item=>`<div class="payroll-tbd-row">
-      <strong>${escapeHTML(item.personName)}</strong>
-      <div class="muted">${escapeHTML(formatDatePL(item.date))}</div>
-      ${item.tasks.length?`<div class="muted">${item.tasks.map(task=>escapeHTML(task)).join(", ")}</div>`:""}
-     </div>`).join("")}
-    </div>
-   </div>`;
-  }
-  if(!currentPayrollRates&&activeRows.length===0)html+='<p class="schedule-message">Nie zapisano jeszcze stawek godzinowych. Wpisz je poniżej, aby obliczyć wynagrodzenia.</p>';
+  if(tbdShifts.length){const countLabel=tbdShifts.length===1?"zmiana":(tbdShifts.length>=2&&tbdShifts.length<=4)?"zmiany":"zmian";html+=`<div class="payroll-tbd-alert"><h3>⚠ ZMIANY BEZ USTALONYCH GODZIN</h3><p style="margin:0 0 9px;color:#9a3412;font-size:13px;font-weight:650">Te zmiany wymagają uzupełnienia godzin i nie są jeszcze wliczane do wynagrodzeń.</p><span class="payroll-tbd-badge">⚠ ${tbdShifts.length} ${countLabel} do rozliczenia</span><div style="margin-top:3px">${[...tbdGroups.values()].map(item=>`<div class="payroll-tbd-row"><strong>${escapeHTML(item.personName)}</strong><div class="muted">${escapeHTML(formatDatePL(item.date))}</div>${item.tasks.length?`<div class="muted">${item.tasks.map(task=>escapeHTML(task)).join(", ")}</div>`:""}</div>`).join("")}</div></div>`;}
+  if(!currentPayrollRates&&activeRows.some(r=>r.regularMinutes||r.specialMinutes))html+='<p class="schedule-message">Nie zapisano jeszcze stawek godzinowych. Wpisz je poniżej, aby obliczyć wynagrodzenia.</p>';
   if(missingRates.length)html+='<p class="schedule-message">Nie udało się obliczyć części zmian — sprawdź, czy zapisano aktualne stawki.</p>';
-  if(!activeRows.length)html+='<div class="schedule-empty">Brak zmian z ustalonymi godzinami w tym miesiącu.</div>';
+  if(!activeRows.length)html+='<div class="schedule-empty">Brak zmian z ustalonymi godzinami i zaliczek w tym miesiącu.</div>';
   else{
-   html+='<div style="overflow-x:auto"><table class="payroll-table"><thead><tr><th>Pracownik</th><th>Godziny</th><th>Wynagrodzenie netto</th></tr></thead><tbody>';
-   for(const row of activeRows){const mins=row.regularMinutes+row.specialMinutes,pay=row.regularPay+row.specialPay;html+=`<tr><td><strong>${escapeHTML(row.person.isManager?"Zosia":row.person.display_name)}</strong><br><span class="muted">Zwykłe: ${durationLabel(row.regularMinutes)}<br>Niedziele/święta: ${durationLabel(row.specialMinutes)}</span></td><td>${durationLabel(mins)}</td><td><strong>${moneyPL(pay)}</strong></td></tr>`;}
+   html+='<div style="overflow-x:auto"><table class="payroll-table"><thead><tr><th>Pracownik</th><th>Godziny</th><th>Wynagrodzenie</th><th>Zaliczki</th><th>Do wypłaty</th></tr></thead><tbody>';
+   for(const row of activeRows){const mins=row.regularMinutes+row.specialMinutes,pay=row.regularPay+row.specialPay,due=pay-row.advanceTotal;html+=`<tr><td><strong>${escapeHTML(row.person.isManager?"Zosia":row.person.display_name)}</strong><br><span class="muted">Zwykłe: ${durationLabel(row.regularMinutes)}<br>Niedziele/święta: ${durationLabel(row.specialMinutes)}</span></td><td>${durationLabel(mins)}</td><td><strong>${moneyPL(pay)}</strong></td><td>${row.advanceTotal?`−${moneyPL(row.advanceTotal)}`:moneyPL(0)}</td><td><strong>${moneyPL(due)}</strong>${due<0?'<br><span class="muted">Do rozliczenia</span>':''}</td></tr>`;}
    html+='</tbody></table></div>';
   }
-  const allTotal=activeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0);
-  const withoutManager=employeeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0);
-  if(activeRows.length){
-   html+=`<div class="payroll-total-highlight"><div style="font-size:13px;font-weight:750;color:#00552A;margin-bottom:5px">ŁĄCZNA WYPŁATA PRACOWNIKÓW (BEZ ZOSI)</div><strong>${moneyPL(withoutManager)}</strong></div>`;
-   html+=`<div class="payroll-total-secondary"><span>Wszyscy, razem z Zosią</span><strong>${moneyPL(allTotal)}</strong></div>`;
-  }
+  const allTotal=activeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0),allAdvances=employeeRows.reduce((sum,r)=>sum+r.advanceTotal,0),withoutManager=employeeRows.reduce((sum,r)=>sum+r.regularPay+r.specialPay,0),employeeDue=withoutManager-allAdvances;
+  if(activeRows.length){html+=`<div class="payroll-total-highlight"><div style="font-size:13px;font-weight:750;color:#00552A;margin-bottom:5px">WYNAGRODZENIE PRACOWNIKÓW (BEZ ZOSI)</div><strong>${moneyPL(withoutManager)}</strong><div style="margin-top:8px;font-size:13px">Suma zaliczek: −${moneyPL(allAdvances)}</div><div class="payroll-net-payout"><div>FAKTYCZNA WYPŁATA WSZYSTKICH PRACOWNIKÓW</div><strong>${moneyPL(employeeDue)}</strong><span>Kwota po odliczeniu wszystkich zaliczek</span></div></div>`;html+=`<div class="payroll-total-secondary"><span>Wszyscy, razem z Zosią (bez odliczania zaliczek Zosi)</span><strong>${moneyPL(allTotal)}</strong></div>`;}
   host.innerHTML=html;
+  renderPayrollAdvanceManager(host,advanceOptions,advanceResult.data||[],month);
  }catch(error){console.error("Payroll calculation error:",error);host.innerHTML=`<p class="schedule-message">Nie udało się obliczyć wynagrodzeń: ${escapeHTML(error.message||"błąd")}</p>`;}
 }
 
@@ -2455,6 +2506,14 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     font-size: 16px !important;
   }
 }
+</style>
+
+
+<style id="payroll-net-payout-emphasis">
+.payroll-net-payout{margin-top:14px;padding:15px 16px;border-radius:12px;background:#075b30;color:#fff;box-shadow:0 3px 10px rgba(0,65,32,.16)}
+.payroll-net-payout div{font-size:12px;line-height:1.35;font-weight:850;letter-spacing:.045em;color:#e4f6e9}
+.payroll-net-payout strong{display:block;margin:5px 0 2px;font-size:clamp(26px,4vw,34px);line-height:1.15;font-weight:900;color:#fff!important;font-variant-numeric:tabular-nums}
+.payroll-net-payout span{font-size:12px;color:#d0ead8}
 </style>
 
 </body>
