@@ -1455,19 +1455,6 @@ async function loadSchedule(isManager){
    .eq("schedule_period_id",schedulePeriod.id).order("planned_start_at");
   if(shiftsError)throw shiftsError;
   scheduleShifts=shifts||[];
-  // Zachowujemy wiersze osób usuniętych z kont we wszystkich widokach grafiku.
-  // Po usunięciu konta planned_employee_id jest NULL, a nazwę odtwarzamy
-  // z planned_employee_name_snapshot. Dotyczy to również widoku pracowników.
-  {
-   const deletedPeople=new Map();
-   for(const shift of scheduleShifts){
-    if(!shift.planned_employee_id&&shift.planned_employee_name_snapshot){
-     const name=shift.planned_employee_name_snapshot;
-     if(!deletedPeople.has(name))deletedPeople.set(name,{id:`deleted:${name}`,display_name:name,color:"#94a3b8",role:"employee",isDeletedSnapshot:true});
-    }
-   }
-   schedulePeople=[...schedulePeople,...deletedPeople.values()];
-  }
   if(!isManager){
    const ids=[...new Set(scheduleShifts.flatMap(x=>[x.planned_employee_id,x.actual_employee_id]).filter(Boolean))];
    if(ids.length){
@@ -1484,6 +1471,25 @@ async function loadSchedule(isManager){
      color:currentProfile.color||"#00843D"
     });
    }
+  }
+  // Dodajemy wiersze historycznych pracowników dopiero po pobraniu aktywnych profili.
+  // W przeciwnym razie przypisanie schedulePeople = peopleResult nadpisywałoby
+  // wcześniej dodany wiersz Filipa i innych usuniętych pracowników.
+  {
+   const deletedPeople=new Map();
+   for(const shift of scheduleShifts){
+    if(!shift.planned_employee_id&&shift.planned_employee_name_snapshot){
+     const name=shift.planned_employee_name_snapshot;
+     if(!deletedPeople.has(name))deletedPeople.set(name,{
+      id:`deleted:${name}`,
+      display_name:name,
+      color:"#94a3b8",
+      role:"employee",
+      isDeletedSnapshot:true
+     });
+    }
+   }
+   schedulePeople=[...schedulePeople,...deletedPeople.values()];
   }
   schedulePeople=sortSchedulePeople(schedulePeople);
   renderSchedule(isManager);
