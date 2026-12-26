@@ -755,6 +755,14 @@ async function enablePushNotifications(){
 }
 if(pushNotificationBtn)pushNotificationBtn.addEventListener("click",enablePushNotifications);
 
+let pushSessionWarningShown=false;
+
+function showPushSessionWarning(){
+ if(pushSessionWarningShown)return;
+ pushSessionWarningShown=true;
+ alert("Zmiana została zapisana, ale powiadomienie push nie zostało wysłane, ponieważ sesja logowania jest nieaktualna lub została unieważniona. Wyloguj się z ŻabkaPanelu i zaloguj ponownie. Potem powiadomienia będą działać dalej.");
+}
+
 async function getFreshPushSession(forceRefresh=false){
  const {data,error}=await supabase.auth.getSession();
  if(error)throw error;
@@ -764,7 +772,7 @@ async function getFreshPushSession(forceRefresh=false){
  const expiresSoon=expiresAt>0&&expiresAt*1000<=Date.now()+60_000;
  if(forceRefresh||expiresSoon){
   const {data:refreshData,error:refreshError}=await supabase.auth.refreshSession();
-  if(refreshError)throw new Error("Nie udało się odświeżyć sesji. Zaloguj się ponownie.");
+  if(refreshError)throw refreshError;
   if(!refreshData.session)throw new Error("Sesja wygasła. Zaloguj się ponownie.");
   return refreshData.session;
  }
@@ -773,31 +781,42 @@ async function getFreshPushSession(forceRefresh=false){
 
 function isPushAuthError(error){
  const status=Number(error?.context?.status??error?.status??0);
- return status===401;
+ return status===401||status===403;
 }
 
 async function sendPushEvent(body){
  try{
-  // Odśwież token z wyprzedzeniem, jeśli jego ważność kończy się w ciągu minuty.
+  // Najpierw korzystamy z aktualnej sesji, a w razie odrzucenia tokenu
+  // próbujemy odświeżyć ją dokładnie jeden raz.
   await getFreshPushSession();
 
   let result=await supabase.functions.invoke("sm-send-push-notification",{body});
   if(result.error&&isPushAuthError(result.error)){
-   // 401 oznacza, że funkcja odrzuciła token przed wykonaniem autoryzowanej operacji.
-   // Ponawiamy tylko ten przypadek — nie ponawiamy błędów sieciowych ani 5xx.
-   await getFreshPushSession(true);
+   const {data:refreshData,error:refreshError}=await supabase.auth.refreshSession();
+   if(refreshError||!refreshData.session){
+    console.error("Sesja została odrzucona przez funkcję push i nie można jej odświeżyć:",refreshError||result.error);
+    showPushSessionWarning();
+    return null;
+   }
    result=await supabase.functions.invoke("sm-send-push-notification",{body});
   }
 
-  if(result.error)throw result.error;
-  if(result.data?.error)throw new Error(result.data.error);
+  if(result.error){
+   if(isPushAuthError(result.error))showPushSessionWarning();
+   throw result.error;
+  }
+  if(result.data?.error){
+   if(result.data.code==="SESSION_REVOKED"||result.data.code==="SESSION_INVALID")showPushSessionWarning();
+   throw new Error(result.data.error);
+  }
   return result.data;
  }catch(error){
   console.warn("Nie udało się wysłać powiadomienia push:",error);
+  const message=String(error?.message||error||"");
+  if(/sesj|session|token/i.test(message))showPushSessionWarning();
   return null;
  }
 }
-
 
 function showMessage(element,message,success=false){
  element.textContent=message;
